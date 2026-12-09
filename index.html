@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDPA Console</title>
+<meta name="description" content="Prototipo funcional con datos simulados de una plataforma de despliegue progresivo por anillos.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0F3440">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--bg:#F2F5F6;--surface:#FFFFFF;--sunken:#EAF0F2;--ink:#17232B;--ink2:#40515B;--ink3:#5A6B75;--line:#D5DEE2;--line2:#E5ECEF;
+--rail:#0F3440;--rail2:#174957;--railtx:#C9DDE1;
+--acc:#0E6774;--acc2:#0A525C;--accsoft:#DCEFEE;
+--r0:#0F3440;--r1:#1C6F7B;--r2:#4D9EA2;--r3:#9CCFC8;
+--ok:#237A4B;--oksoft:#E3F2E9;--warn:#8F6210;--warnsoft:#FBF1DA;--bad:#B4321F;--badsoft:#FBE8E4;--info:#2F5D8A;--infosoft:#E4EDF7;
+--focus:#B47B00;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{font:15px/1.5 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--acc)}
+.mono{font-family:var(--mono);font-size:.93em;letter-spacing:-.01em}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<style>
+.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:#fff;padding:10px 14px;border-radius:6px;z-index:100}
+.skip:focus{top:12px}
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.shell.tour{grid-template-columns:248px minmax(0,1fr) 352px}
+.rail{background:var(--rail);color:var(--railtx);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:18px 12px 14px}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 8px 18px;color:#fff}
+.brand b{font-size:17px;font-weight:600;letter-spacing:-.01em;display:block;line-height:1.15}
+.brand small{font-size:12.5px;color:#9BBDC4}
+.nav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--railtx);font-size:14.5px;font-weight:500;text-align:left}
+.nav button:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav button[aria-current="page"]{background:var(--rail2);color:#fff;box-shadow:inset 3px 0 0 var(--r3)}
+.nav button.locked{color:#93B3BA}
+.nav button.locked .lk{margin-left:auto;opacity:.8}
+.nav .count{margin-left:auto;background:var(--bad);color:#fff;border-radius:10px;font-size:12px;font-weight:600;padding:1px 7px}
+.rail .grow{flex:1}
+.me{border-top:1px solid rgba(255,255,255,.1);padding-top:12px;margin-top:12px}
+.me .who{display:flex;align-items:center;gap:10px;padding:4px 8px 10px}
+.av{width:34px;height:34px;border-radius:50%;background:#9CCFC8;color:var(--rail);font-weight:600;font-size:13px;display:grid;place-items:center;flex:none}
+.me .who b{color:#fff;font-size:14px;font-weight:600;display:block;line-height:1.2}
+.me .who div span{font-size:12.5px;color:#A9C7CD}
+.me .sw{width:100%;min-height:38px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#E6F0F2;border-radius:7px;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:8px}
+.me .sw:hover{background:rgba(255,255,255,.06)}
+.demo-note{font-size:12px;color:#86A9B0;padding:10px 8px 0;line-height:1.4}
+.top{position:sticky;top:0;z-index:20;background:rgba(242,245,246,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:10px 28px;min-height:62px;flex-wrap:wrap}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink3)}
+.crumbs button{border:0;background:none;color:var(--ink3);padding:4px 2px;text-decoration:underline;text-underline-offset:3px}
+.crumbs [aria-current]{color:var(--ink);font-weight:500}
+.top .sp{flex:1}
+.clock{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:4px 4px 4px 12px}
+.clock .t{display:flex;flex-direction:column;line-height:1.15;margin-right:4px}
+.clock .t small{font-size:11px;color:var(--ink3)}
+.clock .t b{font-family:var(--mono);font-weight:500;font-size:14.5px}
+.seg{display:inline-flex;background:var(--sunken);border-radius:7px;padding:2px}
+.seg button{border:0;background:transparent;min-height:32px;min-width:42px;padding:0 9px;border-radius:5px;font-size:13px;font-weight:500;color:var(--ink2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(23,35,43,.15)}
+.iconbtn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);position:relative}
+.iconbtn:hover{color:var(--ink);border-color:#B9C7CD}
+.iconbtn[aria-pressed="true"]{background:var(--accsoft);border-color:#A9D3D1;color:var(--acc2)}
+.dot{position:absolute;top:-5px;right:-5px;background:var(--bad);color:#fff;font-size:11px;font-weight:600;border-radius:9px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
+.tbtn{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:500;color:var(--ink2)}
+.tbtn[aria-pressed="true"]{background:var(--rail);border-color:var(--rail);color:#fff}
+main{padding:26px 28px 80px;max-width:1320px;width:100%}
+.ph{display:flex;align-items:flex-end;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.ph h1{font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0}
+.ph p{margin:6px 0 0;color:var(--ink3);max-width:70ch}
+.ph .sp{flex:1}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.panel>header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line2)}
+.panel>header h2{font-size:16px;font-weight:600;margin:0;letter-spacing:-.01em}
+.panel>header .sp{flex:1}
+.pb{padding:16px 18px}
+.cols{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cols.wide{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.stack{display:flex;flex-direction:column;gap:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:14.5px;font-weight:600;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover:not([aria-disabled="true"]){border-color:#AFC0C7;background:#F7FAFB}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.primary:hover:not([aria-disabled="true"]){background:var(--acc2);border-color:var(--acc2)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.danger:hover:not([aria-disabled="true"]){background:#952817}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--acc2)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13.5px}
+.btn[aria-disabled="true"]{background:var(--sunken);border-color:var(--line2);color:#7D8D96;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.why{font-size:13.5px;color:var(--ink3);margin:10px 0 0;display:flex;gap:8px;align-items:flex-start}
+.why svg{margin-top:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px 3px 8px;font-size:13px;font-weight:500;white-space:nowrap;line-height:1.4}
+.chip svg{width:14px;height:14px}
+.c-ok{background:var(--oksoft);color:#1B6340}.c-warn{background:var(--warnsoft);color:#7A520B}.c-bad{background:var(--badsoft);color:#9A2A19}.c-info{background:var(--infosoft);color:#284F76}.c-mute{background:var(--sunken);color:var(--ink2)}.c-acc{background:var(--accsoft);color:var(--acc2)}
+.req{display:none;align-items:center;font-family:var(--mono);font-size:11.5px;font-weight:500;color:var(--acc2);background:var(--accsoft);border:1px dashed #8CC4C1;border-radius:5px;padding:1px 6px;margin-left:8px;vertical-align:middle;cursor:help;white-space:nowrap}
+body.showreq .req{display:inline-flex}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--ink3);font-size:13px;padding:10px 14px;border-bottom:1px solid var(--line);background:#FAFBFC;white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tr.go{cursor:pointer}tr.go:hover td{background:#F6F9FA}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.linkbtn{border:0;background:none;padding:0;color:var(--acc2);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:18px}
+.stat{padding:16px 18px;border-left:1px solid var(--line2)}
+.stat:first-child{border-left:0}
+.stat .l{font-size:13px;color:var(--ink3);display:flex;align-items:center}
+.stat .v{font-size:28px;font-weight:600;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.stat .n{font-size:13px;color:var(--ink3)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label,.field .lab{font-size:13.5px;font-weight:500;color:var(--ink2)}
+.field .hint{font-size:12.5px;color:var(--ink3)}
+.field .err{font-size:13px;color:var(--bad);display:flex;gap:6px;align-items:center}
+.in{width:100%;min-height:44px;border:1px solid #C3D0D6;border-radius:8px;padding:9px 12px;background:#fff;font-size:15px}
+.in:hover{border-color:#A5B6BE}
+.in[readonly]{background:var(--sunken);color:var(--ink2)}
+.in[aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 3px var(--badsoft)}
+textarea.in{min-height:84px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.check{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line2)}
+.check:last-child{border-bottom:0}
+.check .tx{flex:1}
+.check .tx b{font-weight:500;display:block}
+.check .tx span{font-size:13px;color:var(--ink3)}
+.st{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none}
+.st svg{width:15px;height:15px;stroke-width:2.4}
+.st.ok{background:var(--oksoft);color:var(--ok)}.st.bad{background:var(--badsoft);color:var(--bad)}.st.warn{background:var(--warnsoft);color:var(--warn)}.st.wait{background:var(--sunken);color:var(--ink3)}
+.st.run{background:var(--infosoft);color:var(--info)}
+.st.run svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.banner{display:flex;gap:12px;align-items:flex-start;border-radius:10px;padding:13px 16px;font-size:14.5px;border:1px solid}
+.banner b{font-weight:600}
+.banner p{margin:2px 0 0;color:inherit;opacity:.92}
+.b-bad{background:var(--badsoft);border-color:#F0C2B9;color:#7E2213}.b-ok{background:var(--oksoft);border-color:#B8DCC7;color:#18573A}.b-warn{background:var(--warnsoft);border-color:#EED7A6;color:#6A4708}.b-info{background:var(--infosoft);border-color:#C3D5EA;color:#21456A}
+.progress{height:10px;border-radius:6px;background:var(--sunken);overflow:hidden}
+.progress>i{display:block;height:100%;background:var(--ok);border-radius:6px;transition:width .4s}
+.steps{display:flex;gap:0;margin-bottom:20px;counter-reset:s;list-style:none;padding:0}
+.steps li{flex:1;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink3);padding-right:12px}
+.steps li::before{counter-increment:s;content:counter(s);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font-weight:600;font-size:13px;background:#fff;flex:none}
+.steps li::after{content:"";flex:1;height:2px;background:var(--line);margin-left:6px}
+.steps li:last-child::after{display:none}
+.steps li.done::before{content:"✓";background:var(--acc);border-color:var(--acc);color:#fff}
+.steps li.cur{color:var(--ink);font-weight:600}
+.steps li.cur::before{border-color:var(--acc);color:var(--acc2)}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:86px 22px 1fr;gap:10px;align-items:start;padding-bottom:14px;position:relative}
+.tl li .tm{font-family:var(--mono);font-size:13px;color:var(--ink3);padding-top:1px;text-align:right}
+.tl li .mk{width:12px;height:12px;border-radius:50%;margin:5px auto 0;background:var(--line);position:relative;z-index:1;box-shadow:0 0 0 3px #fff}
+.tl li::before{content:"";position:absolute;left:107px;top:14px;bottom:-2px;width:2px;background:var(--line2)}
+.tl li:last-child::before{display:none}
+.tl li.bad .mk{background:var(--bad)}.tl li.ok .mk{background:var(--ok)}.tl li.info .mk{background:var(--info)}
+.tl li .ds b{font-weight:500}
+.tl li .ds span{display:block;font-size:13px;color:var(--ink3)}
+.ringmap{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:20px;align-items:center}
+.ringmap svg{width:100%;height:auto;max-width:220px;display:block;margin:auto}
+.legend{list-style:none;padding:0;margin:0}
+.legend li{display:grid;grid-template-columns:14px 1fr;gap:4px 10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line2)}
+.legend li .sw{margin-top:4px}
+.legend li .chip{grid-column:2;justify-self:start}
+.legend li:last-child{border-bottom:0}
+.legend .sw{width:14px;height:14px;border-radius:4px}
+.legend b{font-weight:500}
+.legend span{font-size:13px;color:var(--ink3);display:block}
+.gauge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line2)}
+.gauge>div{padding:14px 18px;border-left:1px solid var(--line2)}
+.gauge>div:first-child{border-left:0}
+.gauge .l{font-size:13px;color:var(--ink3)}
+.gauge .v{font-size:22px;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.gauge .n{font-size:12.5px;color:var(--ink3)}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
+.tiles.t4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;position:relative}
+.tile .k{font-size:13px;color:var(--ink3)}
+.tile .k b{font-family:var(--mono);font-weight:500;color:var(--ink2);margin-right:6px}
+.tile .v{font-size:26px;white-space:nowrap;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .m{font-size:12.5px;color:var(--ink3)}
+.tile .s{margin-top:6px}
+.tile.bad{border-color:#E9B3A9;box-shadow:inset 0 3px 0 var(--bad)}
+.tile.warn{box-shadow:inset 0 3px 0 #D9A63A}
+.tile.ok{box-shadow:inset 0 3px 0 var(--ok)}
+.q{font-size:17px;font-weight:600;margin:26px 0 12px;letter-spacing:-.01em}
+.q:first-of-type{margin-top:4px}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:13px 14px;margin-bottom:10px;cursor:pointer;background:#fff}
+.opt:hover{border-color:#A9BCC4}
+.opt[aria-checked="true"]{border-color:var(--acc);background:#F2FAF9}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid #9BAEB6;flex:none;margin-top:1px;display:grid;place-items:center}
+.opt[aria-checked="true"] .radio{border-color:var(--acc)}
+.opt[aria-checked="true"] .radio::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.opt b{font-weight:600;display:block}
+.opt span{font-size:13.5px;color:var(--ink3)}
+.toggle{display:flex;align-items:center;gap:12px;padding:10px 0}
+.switch{width:44px;height:26px;border-radius:13px;border:0;background:#B7C5CB;position:relative;flex:none}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch[aria-checked="true"]{background:var(--acc)}
+.switch[aria-checked="true"]::after{left:21px}
+.stepper{display:inline-flex;align-items:stretch;border:1px solid #C3D0D6;border-radius:8px;overflow:hidden;background:#fff}
+.stepper button{width:44px;border:0;background:var(--sunken);font-size:18px;font-weight:600;color:var(--ink2)}
+.stepper input{width:80px;border:0;text-align:center;font-size:16px;font-weight:600;min-height:44px}
+.savebar{position:sticky;bottom:16px;margin-top:18px;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px 10px 18px;box-shadow:0 10px 30px rgba(23,35,43,.25)}
+.savebar .sp{flex:1}
+.savebar .btn{border-color:rgba(255,255,255,.3)}
+.savebar .btn:not(.primary){background:transparent;color:#fff}
+.chart{width:100%;height:auto;display:block}
+.empty{text-align:center;padding:40px 20px;color:var(--ink3)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.tourp{position:sticky;top:0;height:100vh;overflow:auto;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column}
+.tourp>header{padding:18px 18px 12px;border-bottom:1px solid var(--line2)}
+.tourp>header h2{margin:0;font-size:17px;font-weight:600}
+.tourp>header p{margin:4px 0 10px;font-size:13.5px;color:var(--ink3)}
+.tprog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink3)}
+.tprog .progress{flex:1;height:6px}
+.tprog .progress>i{background:var(--acc)}
+.acts{padding:8px 0 20px;overflow:auto}
+.act{padding:6px 18px}
+.act h3{font-size:13px;font-weight:600;color:var(--ink3);margin:12px 0 6px;display:flex;align-items:center;gap:8px}
+.act h3 .av{width:22px;height:22px;font-size:10px}
+.tstep{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:8px 10px;border-radius:9px;margin:0 -10px}
+.tstep .n{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--ink3);background:#fff}
+.tstep.done .n{background:var(--acc);border-color:var(--acc);color:#fff}
+.tstep.done .t{color:var(--ink3);text-decoration:line-through;text-decoration-color:#AFC0C6}
+.tstep.cur{background:#F2FAF9;outline:1.5px solid #A9D3D1}
+.tstep.cur .n{border-color:var(--acc);color:var(--acc2)}
+.tstep .t{font-size:14px;font-weight:500;line-height:1.35;padding-top:2px}
+.tstep .d{font-size:13.5px;color:var(--ink2);margin:6px 0 8px}
+.tstep .d .mono{font-size:12.5px}
+.tourp footer{margin-top:auto;padding:12px 18px;border-top:1px solid var(--line2);display:flex;gap:8px;flex-wrap:wrap}
+.spot{outline:3px solid #E0A100!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(224,161,0,.22);animation:spot 1.6s ease-in-out infinite;position:relative;z-index:5}
+@keyframes spot{50%{box-shadow:0 0 0 11px rgba(224,161,0,.08)}}
+.toasts{position:fixed;left:272px;bottom:84px;display:flex;flex-direction:column;gap:8px;z-index:60;width:min(440px,calc(100vw - 32px))}
+@media (max-width:1080px){.toasts{left:16px}}
+.toast{display:flex;align-items:flex-start;gap:12px;background:var(--ink);color:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 12px 32px rgba(23,35,43,.3);font-size:14px;animation:tin .2s ease-out}
+.toast .x{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
+.toast button{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:6px;min-height:30px;padding:0 10px;font-size:13px;font-weight:600}
+.toast.bad{background:#7E2213}.toast.ok{background:#17533A}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+.scrim{position:fixed;inset:0;background:rgba(15,52,64,.42);z-index:70;display:grid;place-items:center;padding:20px}
+.dialog{background:#fff;border-radius:14px;width:min(520px,100%);box-shadow:0 24px 60px rgba(15,52,64,.35);max-height:calc(100vh - 40px);overflow:auto}
+.dialog.lg{width:min(680px,100%)}
+.dialog header{padding:20px 22px 0}
+.dialog h2{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em}
+.dialog .db{padding:12px 22px 6px;color:var(--ink2)}
+.dialog footer{padding:14px 22px 20px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.kbd{font-family:var(--mono);font-size:12.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:#fff}
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px)}
+.lart{background:var(--rail);color:#E3EEF0;padding:40px 48px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.lart h1{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.15;max-width:15ch;margin:auto 0 12px;color:#fff}
+.lart p{max-width:44ch;color:#A9C7CD;margin:0 0 8px}
+.lart .art{position:absolute;right:-120px;top:50%;transform:translateY(-50%);width:640px;opacity:.95;pointer-events:none}
+.lart .foot{margin-top:28px;font-size:13px;color:#86A9B0}
+.lform{padding:44px 48px;display:flex;flex-direction:column;justify-content:center;background:var(--surface)}
+.lform h2{font-size:24px;margin:0 0 4px;font-weight:600;letter-spacing:-.01em}
+.lform>p{margin:0 0 20px;color:var(--ink3)}
+.acc{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.acc .opt{margin:0;padding:10px 12px;align-items:center}
+.acc .opt .av{width:32px;height:32px}
+.otp{display:flex;gap:8px;margin:6px 0 8px}
+.otp input{width:52px;height:58px;text-align:center;font-size:24px;font-weight:600;border:1px solid #C3D0D6;border-radius:9px;font-family:var(--mono)}
+.mini{display:inline-block;vertical-align:middle}
+.cell2{display:flex;align-items:center;gap:10px}
+.cell2 small{display:block;font-size:12.5px;color:var(--ink3)}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line2)}
+.searchbox{position:relative;flex:1;max-width:420px}
+.searchbox svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink3)}
+.searchbox .in{padding-left:38px}
+.track{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 4px}
+.slot{border:1.5px dashed var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center}
+.slot.filled{border-style:solid;border-color:#B8DCC7;background:#F5FBF7}
+.slot b{display:block;font-weight:600;font-size:14.5px}
+.slot span{font-size:13px;color:var(--ink3)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:14px;margin:0}
+.kv dt{color:var(--ink3)}
+.kv dd{margin:0;font-weight:500}
+.helpgrid{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;font-size:14px}
+.helpgrid .kbd{justify-self:start}
+.linkbtn.mono{white-space:nowrap}
+@media (max-width:1280px){.shell.tour{grid-template-columns:220px minmax(0,1fr) 320px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.cols.wide{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1080px){.shell,.shell.tour{grid-template-columns:minmax(0,1fr)}.rail{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px}.brand{padding:0 8px 0 0}.nav{flex-direction:row;flex-wrap:wrap}.nav button{min-height:38px;width:auto}.nav button span.lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.nav button .lk{display:none}.rail .grow,.demo-note{display:none}.me{border:0;margin:0 0 0 auto;padding:0;display:flex;align-items:center;gap:8px}.me .who{padding:0}.me .who div{display:none}.me .sw{width:auto;padding:0 10px}.tourp{position:fixed;inset:auto 0 0 0;height:min(48vh,480px);z-index:50;border-left:0;border-top:1px solid var(--line);box-shadow:0 -12px 30px rgba(23,35,43,.2);border-radius:14px 14px 0 0}.cols{grid-template-columns:minmax(0,1fr)}.login{grid-template-columns:minmax(0,1fr)}.lart{min-height:280px}.lart .art{width:420px;right:-140px}}
+@media (max-width:720px){main{padding:18px 14px 90px}.top{padding:10px 14px}.stats,.tiles,.tiles.t4,.gauge{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(3){border-left:0}.ringmap{grid-template-columns:minmax(0,1fr)}.grid2,.track{grid-template-columns:minmax(0,1fr)}.ph h1{font-size:23px}.lform{padding:28px 20px}.lart{padding:28px 22px}.tablewrap{overflow-x:auto}.clock .t small{display:none}.steps li span{display:none}}
+</style>
+<a class="skip" href="#main">Saltar al contenido</a>
+<div id="app"></div>
+<div id="dlg"></div>
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+<div class="sr" id="alerts" role="alert" aria-live="assertive"></div>
+<script>
+{
+const FLEET=10000000;
+const RINGS=[{id:'R0',name:'Interno',pct:0.0005,dwell:30,col:'var(--r0)'},{id:'R1',name:'Canary',pct:0.01,dwell:60,col:'var(--r1)'},{id:'R2',name:'Adopción temprana',pct:0.10,dwell:120,col:'var(--r2)'},{id:'R3',name:'Disponibilidad general',pct:1,dwell:0,col:'var(--r3)'}];
+const USERS=[
+{id:'mtorres',name:'M. Torres',ini:'MT',role:'sre',mail:'m.torres@proveedor.example'},
+{id:'lvera',name:'L. Vera',ini:'LV',role:'ing',mail:'l.vera@proveedor.example'},
+{id:'candrade',name:'C. Andrade',ini:'CA',role:'seg',mail:'c.andrade@proveedor.example'},
+{id:'portiz',name:'P. Ortiz',ini:'PO',role:'seg',mail:'p.ortiz@proveedor.example'},
+{id:'rsalazar',name:'R. Salazar',ini:'RS',role:'cli',mail:'r.salazar@bancoejemplo.example'},
+{id:'gmora',name:'G. Mora',ini:'GM',role:'ger',mail:'g.mora@proveedor.example'}];
+const ROLES={
+sre:{name:'Operador SRE',does:'Crea, promueve, detiene y revierte liberaciones',views:['rel','rings','exc','inc','kpi'],acts:['create','promote','halt','rollback','ack','exc_request','rules']},
+ing:{name:'Ingeniería de contenido',does:'Crea liberaciones y solicita excepciones',views:['rel','exc','inc'],acts:['create','exc_request']},
+seg:{name:'Seguridad',does:'Aprueba excepciones y audita la bitácora',views:['rel','rings','exc','inc','kpi','audit'],acts:['exc_approve','audit']},
+cli:{name:'Administración del cliente',does:'Define la política de recepción de Banco Ejemplo',views:['policy','inc','kpi'],acts:['policy']},
+ger:{name:'Gerencia',does:'Consulta liberaciones e indicadores',views:['rel','kpi'],acts:[]}};
+const NAV=[['rel','Liberaciones','list'],['inc','Incidentes','alert'],['exc','Excepciones','shield'],['policy','Política del cliente','building'],['kpi','Indicadores','chart'],['audit','Bitácora de auditoría','ledger'],['rings','Anillos y umbrales','target']];
+const PARENT={new:'rel',detail:'rel',incident:'inc'};
+const TITLES={rel:'Liberaciones',inc:'Incidentes',exc:'Excepciones',policy:'Política del cliente',kpi:'Indicadores',audit:'Bitácora de auditoría',rings:'Anillos y umbrales',new:'Nueva liberación',detail:'Detalle',incident:'Incidente'};
+const CA={
+'RF-01':'CA-01: si el número de campos no coincide o la prueba en el intérprete falla, el envío se bloquea y se muestra la validación fallida en menos de 5 s.',
+'RF-02':'CA-02: ningún anillo recibe el contenido antes de que el anterior cumpla su permanencia sin alertas (30 min en R0, 60 en R1 y 120 en R2).',
+'RF-03':'CA-03: «Promover» solo se habilita con latidos esperados ≥ 99,9 %, 0 pantallas azules y 0 reinicios atribuidos al contenido, y la permanencia cumplida.',
+'RF-04':'CA-04: las métricas de salud reflejan datos con antigüedad ≤ 60 s.',
+'RF-05':'CA-05: con latidos esperados < 99,9 %, o ≥ 1 pantalla azul o reinicio atribuidos al contenido nuevo, la distribución se detiene en ≤ 120 s.',
+'RF-06':'CA-06: la reversión inicia en ≤ 60 s y restaura ≥ 95 % de los sensores en ≤ 30 min.',
+'RF-07':'CA-07: un cliente con política R3 + 12 h no recibe el contenido antes de que R3 abra y pasen 12 h.',
+'RF-08':'CA-08: con dos aprobaciones de Seguridad distintas al solicitante se acorta la permanencia, pero R1 se observa al menos 15 min.',
+'RF-09':'CA-09: ante una parada, el incidente se crea y la notificación sale en ≤ 60 s.',
+'RF-10':'CA-10: cada evento queda con actor, hora y hash encadenado; si se altera un registro, la verificación falla.',
+'RF-11':'CA-11: los indicadores coinciden con el cálculo manual con diferencia ≤ 1 %.',
+'RF-12':'CA-12: al reconocer el incidente se guarda la hora y se calcula el MTTA.',
+'RF-13':'CA-13: sin segundo factor o sin el rol adecuado, el acceso se deniega y se registra.'};
+const T0=Date.UTC(2026,11,7,3,20,0);
+const M=60000;
+
+const IC={
+list:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+alert:'<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17.5v.01"/>',
+shield:'<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+building:'<path d="M4 21V5l8-2v18M12 8h8v13M8 8v.01M8 12v.01M8 16v.01M16 12v.01M16 16v.01M2 21h20"/>',
+chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ledger:'<path d="M6 3h11l3 3v15H6z"/><path d="M10 8h6M10 12h6M10 16h4"/><path d="M6 3v18"/>',
+target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+check:'<path d="m5 12 5 5 9-10"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',
+play:'<path d="M7 5v14l11-7z"/>',pause:'<path d="M8 5v14M16 5v14"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>',
+stop:'<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M9 12h6"/>',
+up:'<path d="M12 19V5M6 11l6-6 6 6"/>',undo:'<path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5 4 9l4 4"/>',
+users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
+compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.3M12 17v.01"/>',
+fwd:'<path d="M4 6v12l8-6zM12 6v12l8-6z"/>',
+spin:'<path d="M12 3a9 9 0 1 0 9 9"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+arrow:'<path d="M9 6l6 6-6 6"/>',door:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'};
+const ic=(n,cls='')=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+
+function sha256(text){
+const rr=(v,a)=>(v>>>a)|(v<<(32-a));
+const bytes=new TextEncoder().encode(text);let s='';for(const b of bytes)s+=String.fromCharCode(b);
+const maxWord=2**32,words=[],bitLen=s.length*8;let hash=[],k=[],pc=0;const comp={};
+for(let c=2;pc<64;c++){if(!comp[c]){for(let i=0;i<313;i+=c)comp[i]=c;hash[pc]=(c**.5*maxWord)|0;k[pc++]=(c**(1/3)*maxWord)|0}}
+s+='\x80';while(s.length%64-56)s+='\x00';
+for(let i=0;i<s.length;i++)words[i>>2]|=s.charCodeAt(i)<<((3-i)%4)*8;
+words[words.length]=(bitLen/maxWord)|0;words[words.length]=bitLen;hash=hash.slice(0,8);
+for(let j=0;j<words.length;){const w=words.slice(j,j+=16);const old=hash;hash=hash.slice(0,8);
+for(let i=0;i<64;i++){const w15=w[i-15],w2=w[i-2],a=hash[0],e=hash[4];
+const t1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^(~e&hash[6]))+k[i]+(w[i]=i<16?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+const t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+hash=[(t1+t2)|0].concat(hash);hash[4]=(hash[4]+t1)|0}
+for(let i=0;i<8;i++)hash[i]=(hash[i]+old[i])|0}
+let out='';for(const h of hash.slice(0,8))for(let j=3;j>=0;j--){const b=(h>>(j*8))&255;out+=(b<16?'0':'')+b.toString(16)}return out}
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hms=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds())};
+const hm=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
+const dur=ms=>{if(ms==null||isNaN(ms))return '—';const s=Math.max(0,Math.round(ms/1000));if(s<120)return s+' s';const m=Math.floor(s/60);if(m<120)return m+' min';return (m/60).toFixed(1).replace('.',',')+' h'};
+const clk=ms=>{const s=Math.max(0,Math.round(ms/1000));return (s>=3600?Math.floor(s/3600)+':':'')+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
+const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const pct=(n,d=1)=>n.toFixed(d).replace('.',',')+' %';
+const ago=t=>{const d=S.now-t;if(d<1440*M)return 'hoy, '+hm(t);const n=Math.round(d/1440/M);return n===1?'ayer':'hace '+n+' días'};
+const req=(code,extra)=>`<span class="req" tabindex="0" role="note" title="${esc(CA[code]||'')}" aria-label="Requisito ${code}. ${esc(CA[code]||'')}">${code}${extra?' · '+extra:''}</span>`;
+const chip=(tone,icon,text)=>`<span class="chip c-${tone}">${icon?ic(icon):''}${text}</span>`;
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+
+const TOUR=[
+{act:'mtorres',t:'Inicia sesión con segundo factor',d:'Elige la cuenta de M. Torres, continúa y usa el código de demostración.',rf:'RF-13',view:'login',target:'[data-tour="acc-mtorres"]',done:()=>S.flags.login},
+{act:'mtorres',t:'Comprueba el control de acceso',d:'Abre «Bitácora de auditoría» desde el menú. Un operador SRE no tiene permiso: el sistema lo deniega y lo registra.',rf:'RF-13',view:'rel',target:'[data-nav="audit"]',done:()=>S.flags.denied},
+{act:'mtorres',t:'Intenta publicar el contenido defectuoso',d:'Crea una liberación con el artefacto de 20 valores para 21 campos y ejecuta las verificaciones. El envío queda bloqueado.',rf:'RF-01',view:'new',target:'[data-tour="run"]',done:()=>S.flags.blocked},
+{act:'mtorres',t:'Prepara el simulacro PA-18',d:'Cambia al artefacto corregido, activa el simulacro y vuelve a verificar. Todo pasa y el artefacto se firma.',rf:'RF-01',view:'new',target:'[data-tour="sim"]',done:()=>S.flags.passed},
+{act:'mtorres',t:'Envía a R0 y promueve a R1',d:'Envía a R0. Sube el reloj a ×300 para cumplir los 30 minutos de observación y pulsa «Promover a R1».',rf:'RF-02',view:'detail',target:'[data-tour="promote"]',done:()=>S.flags.r1},
+{act:'mtorres',t:'Observa la parada automática',d:'El defecto se manifiesta en R1. Sin intervención, el sistema detiene la publicación en menos de 120 s y abre un incidente.',rf:'RF-05',view:'detail',target:'[data-tour="ringmap"]',done:()=>S.flags.halt},
+{act:'mtorres',t:'Reconoce el incidente',d:'Revisa la causa y la línea de tiempo, y pulsa «Reconocer incidente». Así se mide el MTTA.',rf:'RF-12',view:'incident',target:'[data-tour="ack"]',done:()=>S.flags.ack},
+{act:'mtorres',t:'Confirma la reversión',d:'Espera a que la reversión restaure el 95 % de los sensores. El incidente pasa a «Resuelto» y se calcula el MTTR.',rf:'RF-06',view:'incident',target:'[data-tour="rollback"]',done:()=>S.flags.resolved},
+{act:'portiz',t:'Aprueba la excepción pendiente',d:'Cambia a P. Ortiz (Seguridad). Abre Excepciones y aprueba EXC-2026-0003: es la segunda firma que faltaba.',rf:'RF-08',view:'exc',target:'[data-tour="approve"]',done:()=>S.flags.approved},
+{act:'portiz',t:'Verifica la bitácora',d:'En la Bitácora, pulsa «Verificar cadena». Luego simula una alteración y verifica otra vez: la cadena rota se detecta.',rf:'RF-10',view:'audit',target:'[data-tour="verify"]',done:()=>S.flags.verified},
+{act:'rsalazar',t:'Define la política del cliente',d:'Cambia a R. Salazar. Elige R3 con 12 horas de demora y guarda. El indicador K09 sube.',rf:'RF-07',view:'policy',target:'[data-tour="savepol"]',done:()=>S.flags.policy},
+{act:'gmora',t:'Revisa los indicadores',d:'Abre Indicadores: K01 a K10 se calculan con lo que acaba de ocurrir en la demostración.',rf:'RF-11',view:'kpi',target:'[data-nav="kpi"]',done:()=>S.flags.kpi}];
+const ACT_NAMES={mtorres:'Operación (M. Torres, SRE)',portiz:'Seguridad (P. Ortiz)',rsalazar:'Cliente (R. Salazar)',gmora:'Resultados'};
+
+let S;
+function fresh(){
+const now=T0;
+S={now,speed:60,running:true,user:null,view:'login',sel:null,selInc:null,loginStep:1,pendingUser:'mtorres',loginErr:'',
+showReq:true,tour:true,welcome:true,flags:{},draft:null,audit:[],tampered:null,verify:null,q:'',aFilter:'all',
+rules:{hb:99.9,bsod:1,restart:1},policyDirty:false,
+releases:[
+{id:'RR-IPC-0140',ver:140,cf:'CF-291',by:'A. Ruiz',state:'COMPLETADA',ring:3,enter:[now-2950*M,now-2920*M,now-2858*M,now-2738*M],exc:null,defect:false,samples:[],hist:true},
+{id:'RR-IPC-0142',ver:142,cf:'CF-291',by:'L. Vera',state:'COMPLETADA',ring:3,enter:[now-1500*M,now-1468*M,now-1405*M,now-1260*M],exc:null,defect:false,samples:[],hist:true}],
+incidents:[
+{id:'INC-2026-0005',rel:'RR-IPC-0119',ring:0,opened:now-20*1440*M,first:now-20*1440*M-71000,halted:now-20*1440*M,acked:now-20*1440*M+3*M,resolved:now-20*1440*M+14*M,exposed:5000,cause:'Plantilla sin campo de versión',metrics:{hb:99.62,bs:3,rs:2},notif:[],hist:true,rb:{start:now-20*1440*M+3000,restored:5000,target:5000}},
+{id:'INC-2026-0006',rel:'RR-IPC-0128',ring:1,opened:now-9*1440*M,first:now-9*1440*M-94000,halted:now-9*1440*M,acked:now-9*1440*M+4*M,resolved:now-9*1440*M+22*M,exposed:100000,cause:'Desajuste de campos en la plantilla',metrics:{hb:98.71,bs:146,rs:118},notif:[],hist:true,rb:{start:now-9*1440*M+4000,restored:100000,target:100000}}],
+exceptions:[
+{id:'EXC-2026-0002',by:'mtorres',threat:'Variante de ransomware en el canal de named pipes (TI-1102)',why:'Ataque activo en dos clientes del sector salud.',r1:15,r2:30,ap:['candrade','portiz'],state:'USADA'},
+{id:'EXC-2026-0003',by:'mtorres',threat:'Campaña activa de abuso de named pipes (alerta interna TI-1187)',why:'Explotación activa en tres clientes del sector financiero. Se necesita cobertura en menos de 4 horas.',r1:15,r2:30,ap:['candrade'],state:'PENDIENTE'}],
+policy:{defined:false,ring:'R3',delay:12,win:'Domingos de 02:00 a 05:00 (America/Guayaquil)',groups:[['Cajeros y canales',6200,'R3 + 12 h'],['Sucursales',7900,'R3'],['Laboratorio TI',300,'R2'],['Administración',4000,'R3']],notify:true,siem:true,saved:null},
+critical:{total:10,withPolicy:8},nextRel:144,nextInc:7,nextExc:4};
+const pre=[[now-8*1440*M,'C. Andrade','APPROVE_EXCEPTION','EXC-2026-0002 (1 de 2)','OK'],[now-8*1440*M+5*M,'P. Ortiz','APPROVE_EXCEPTION','EXC-2026-0002 (2 de 2)','OK'],[now-1500*M,'L. Vera','CREATE_RELEASE','RR-IPC-0142','OK'],[now-1260*M,'L. Vera','PROMOTE_RING','RR-IPC-0142, R2 a R3','OK'],[now-95*M,'C. Andrade','APPROVE_EXCEPTION','EXC-2026-0003 (1 de 2)','OK']];
+for(const p of pre)log(p[1],p[2],p[3],p[4],p[0])}
+
+function log(actor,action,object,result,ts){
+const prev=S.audit.length?S.audit[S.audit.length-1].hash:'0'.repeat(64);
+const e={seq:S.audit.length+1,ts:ts??S.now,actor,action,object,result,prev};
+e.hash=sha256([e.seq,e.ts,e.actor,e.action,e.object,e.result,prev].join('|'));S.audit.push(e);S.verify=null}
+function verifyChain(){let prev='0'.repeat(64);for(const e of S.audit){const h=sha256([e.seq,e.ts,e.actor,e.action,e.object,e.result,prev].join('|'));if(h!==e.hash||e.prev!==prev)return {ok:false,seq:e.seq};prev=e.hash}return {ok:true,n:S.audit.length}}
+
+const U=()=>USERS.find(u=>u.id===S.user);
+const role=()=>ROLES[U()?.role];
+const can=a=>!!role()?.acts.includes(a);
+const canView=v=>!!role()?.views.includes(PARENT[v]||v);
+const rel=id=>S.releases.find(r=>r.id===id);
+const inc=id=>S.incidents.find(i=>i.id===id);
+const dwellOf=(r,i)=>r.exc&&i===1?r.exc.r1:r.exc&&i===2?r.exc.r2:RINGS[i].dwell;
+const exposedOf=r=>Math.round(FLEET*RINGS[Math.min(r.ring,3)].pct);
+const uname=id=>USERS.find(u=>u.id===id)?.name||id;
+
+function toast(msg,tone='',action){
+const box=document.getElementById('toasts');const el=document.createElement('div');el.className='toast '+tone;
+el.innerHTML=`${ic(tone==='bad'?'alert':tone==='ok'?'check':'info')}<div>${esc(msg)}</div><div class="x">${action?`<button type="button" data-ta>${esc(action.label)}</button>`:''}<button type="button" data-tc aria-label="Cerrar aviso">${ic('x')}</button></div>`;
+if(action)el.querySelector('[data-ta]').onclick=()=>{action.fn();el.remove()};
+el.querySelector('[data-tc]').onclick=()=>el.remove();
+box.appendChild(el);while(box.children.length>2)box.firstChild.remove();
+setTimeout(()=>el.remove(),action?8000:tone==='bad'?6500:4000);
+if(tone==='bad'){const a=document.getElementById('alerts');a.textContent='';setTimeout(()=>{a.textContent=msg},50)}}
+function deny(what){
+log(U()?U().name:'anónimo','ACCESS_DENIED',what,'DENEGADO');
+if(/Bitácora/.test(what))S.flags.denied=true;
+toast(`Sin permiso para ${what}. Tu rol, ${role()?.name}, no lo incluye. El intento quedó registrado en la bitácora.`,'bad')}
+function go(v,arg){
+if(v!=='login'&&!canView(v)){deny('abrir «'+(TITLES[PARENT[v]||v]||v)+'»');render();return}
+if(v==='kpi')S.flags.kpi=true;
+if(v==='detail')S.sel=arg??S.sel;if(v==='incident')S.selInc=arg??S.selInc;
+if(v==='new'&&!S.draft)S.draft={art:'bad',sim:false,motivo:'Detección de abuso de named pipes: nuevo criterio no comodín en el campo 21.',checks:null,running:false,blockedIn:null};
+S.view=v;render();window.scrollTo({top:0});
+const h=document.querySelector('main h1');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}}
+
+function sample(r){
+const i=r.ring;const t=S.now-r.enter[i];let hb=99.965+rnd()*0.03,bs=0,rs=0;
+if(r.defect&&i>=1&&t>0.7*M){const k=Math.min(1,(t-0.7*M)/(2*M));hb=99.9-3.5*k-rnd()*0.2;bs=Math.round(30+rnd()*50);rs=Math.round(25+rnd()*40);if(!r.first)r.first=r.enter[i]+0.7*M+Math.round(rnd()*4000)}
+r.samples.push({t:S.now,hb,bs,rs});if(r.samples.length>500)r.samples.shift();r.hbNow=hb}
+function step(dt){
+const before=S.now;S.now+=dt;
+for(const r of S.releases){if(r.state!=='EN_ANILLO')continue;
+const n=Math.max(1,Math.floor((S.now-(r.lastSample||before))/10000));for(let k=0;k<Math.min(n,40);k++)sample(r);r.lastSample=S.now;
+if(r.first&&!r.halted&&S.now>=r.first+89000)autoHalt(r)}
+for(const i of S.incidents){if(i.hist||i.resolved||i.rb.start==null)continue;const el=S.now-i.rb.start;if(el<0)continue;
+const D=18*M;const f=Math.min(1,el/D);i.rb.restored=Math.round(i.rb.target*(1-Math.pow(1-f,1.6)));
+if(i.rb.restored>=i.rb.target*0.95){const fr=1-Math.pow(0.05,1/1.6);i.resolved=i.rb.start+fr*D;const rl=rel(i.rel);if(rl)rl.state='RESUELTA';S.flags.resolved=true;
+log('Motor de reversión','ROLLBACK_COMPLETE',i.rel+', 95 % restaurado','OK',i.resolved);toast(`${i.id} resuelto: el 95 % de los sensores ya ejecuta el último contenido bueno. MTTR ${dur(i.resolved-i.opened)}.`,'ok')}}}
+function autoHalt(r){
+r.halted=r.first+89000;r.state='DETENIDA';r.haltedBy='regla';r.haltRing=r.ring;
+const detect=Math.ceil((r.first+1)/M)*M;const rec=r.samples.filter(s=>s.t>=r.enter[r.ring]);
+log('Agregador de salud','THRESHOLD_EXCEEDED',r.id+', R'+r.ring,'OK',detect);log('Motor de parada','HALT_RELEASE',r.id+', R'+r.ring,'OK',r.halted);
+const id='INC-2026-'+String(S.nextInc++).padStart(4,'0');
+S.incidents.push({id,rel:r.id,ring:r.ring,opened:r.halted,first:r.first,detect,halted:r.halted,acked:null,resolved:null,exposed:exposedOf(r),cause:'Instancia defectuosa sintética (simulacro PA-18)',
+metrics:{hb:rec.length?rec[rec.length-1].hb:99,bs:rec.reduce((a,s)=>a+s.bs,0),rs:rec.reduce((a,s)=>a+s.rs,0)},
+notif:[['Guardia SRE por SMS y llamada',r.halted+3000],['Webhook al SIEM del proveedor',r.halted+4000],['Clientes con equipos en R'+r.ring,r.halted+11000]],rb:{start:r.halted+4000,restored:0,target:exposedOf(r)}});
+r.inc=id;log('Notificador','NOTIFY',id+': guardia, SIEM y clientes','OK',r.halted+11000);log('Motor de reversión','ROLLBACK_START',r.id+', último contenido bueno','OK',r.halted+4000);
+S.flags.halt=true;if(S.speed>60)S.speed=60;
+toast(`Publicación detenida en R${r.ring}: ${r.id} superó el umbral y el sistema la paró en ${dur(r.halted-r.first)}. Se abrió ${id}.`,'bad');
+if(S.user&&canView('incident')&&['rel','detail','kpi','inc'].includes(S.view)){S.selInc=id;S.view='incident';render()}}
+
+let last=performance.now(),pressing=false,lastPaint=0;
+document.addEventListener('pointerdown',()=>{pressing=true});
+document.addEventListener('pointerup',()=>{setTimeout(()=>{pressing=false},150)});
+function loop(){
+const n=performance.now();const dt=(n-last)*S.speed;last=n;
+if(S.running&&S.user){step(dt);if(!pressing&&!document.querySelector('.scrim')&&n-lastPaint>1000&&['rel','detail','incident','kpi','inc'].includes(S.view)){lastPaint=n;render(true)}}
+const c=document.getElementById('clk');if(c)c.textContent=hms(S.now)}
+
+function ringGlyph(r,size=30){
+const c=size/2,rad=[c*.24,c*.48,c*.73,c-1];
+return `<svg class="mini" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${[3,2,1,0].map(k=>{let fill='#E2E9EC',stroke='#C9D5DA';
+if(r.state==='COMPLETADA'||k<r.ring){fill=['#0F3440','#1C6F7B','#4D9EA2','#9CCFC8'][k];stroke='#fff'}
+if(k===r.ring&&r.state==='EN_ANILLO'){fill=['#0F3440','#1C6F7B','#4D9EA2','#9CCFC8'][k];stroke='#E3A008'}
+if(k===r.haltRing&&(r.state==='DETENIDA'||r.state==='RESUELTA')){fill='#B4321F';stroke='#fff'}
+return `<circle cx="${c}" cy="${c}" r="${rad[k]}" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`}).join('')}</svg>`}
+function stateChip(r){
+if(r.state==='EN_ANILLO')return chip('info','clock','En observación en R'+r.ring);
+if(r.state==='DETENIDA')return chip('bad','stop','Detenida en R'+r.haltRing);
+if(r.state==='RESUELTA')return chip('warn','undo','Revertida desde R'+r.haltRing);
+return chip('ok','check','Completada');}
+
+function shell(content){
+const u=U();const pending=S.incidents.filter(i=>!i.hist&&!i.acked).length;const cur=PARENT[S.view]||S.view;
+const nav=NAV.map(([v,label,icon])=>{const ok=canView(v);if(!ok&&u.role==='cli'&&v!=='audit')return '';
+return `<li><button type="button" data-go="${v}" data-nav="${v}" ${cur===v?'aria-current="page"':''} class="${ok?'':'locked'}" ${ok?'':'aria-describedby="lockdesc"'}>${ic(icon)}<span class="lbl">${label}</span>${v==='inc'&&pending?`<span class="count" aria-label="${pending} sin reconocer">${pending}</span>`:''}${ok?'':`<span class="lk">${ic('lock')}</span>`}</button></li>`}).join('');
+const crumbs=PARENT[S.view]?`<button type="button" data-go="${PARENT[S.view]}">${TITLES[PARENT[S.view]]}</button>${ic('arrow')}<span aria-current="page">${S.view==='detail'?esc(S.sel):S.view==='incident'?esc(S.selInc):TITLES[S.view]}</span>`:`<span aria-current="page">${TITLES[S.view]}</span>`;
+return `<div class="shell${S.tour?' tour':''}">
+<aside class="rail" aria-label="Navegación principal">
+<div class="brand">${logo(34)}<div><b>PDPA Console</b><small>Despliegue por anillos</small></div></div>
+<nav aria-label="Secciones"><ul class="nav">${nav}</ul></nav><span id="lockdesc" class="sr">Tu rol no tiene permiso para esta sección</span>
+<div class="grow"></div>
+<div class="me"><div class="who"><span class="av" aria-hidden="true">${u.ini}</span><div><b>${u.name}</b><span>${role().name}</span></div></div>
+<button type="button" class="sw" data-a="logout">${ic('users')}Cambiar de usuario</button></div>
+<p class="demo-note">Prototipo con datos simulados. Ningún sensor real interviene.</p>
+</aside>
+<div class="col">
+<header class="top">
+<nav class="crumbs" aria-label="Ruta">${crumbs}</nav><div class="sp"></div>
+<div class="clock" role="group" aria-label="Reloj de simulación">
+<div class="t"><small>Simulación, UTC</small><b id="clk">${hms(S.now)}</b></div>
+<div class="seg" role="group" aria-label="Velocidad del reloj">${[1,60,300].map(v=>`<button type="button" data-speed="${v}" aria-pressed="${S.speed===v}" title="${v===1?'Tiempo real':v===60?'1 s equivale a 1 min':'1 s equivale a 5 min'}">×${v}</button>`).join('')}</div>
+<button type="button" class="iconbtn" data-a="pause" aria-pressed="${!S.running}" aria-label="${S.running?'Pausar reloj':'Reanudar reloj'}" title="${S.running?'Pausar':'Reanudar'}">${ic(S.running?'pause':'play')}</button>
+<button type="button" class="iconbtn" data-a="adv" aria-label="Adelantar 10 minutos" title="Adelantar 10 min">${ic('fwd')}</button></div>
+<button type="button" class="iconbtn" data-a="req" aria-pressed="${S.showReq}" aria-label="Mostrar requisitos RF y criterios" title="Mostrar requisitos (RF/CA)">${ic('info')}</button>
+${S.tour?`<button type="button" class="iconbtn" data-a="tour" aria-pressed="true" aria-controls="tourpanel" aria-label="Ocultar recorrido guiado" title="Ocultar recorrido guiado (G)">${ic('compass')}</button>`:`<button type="button" class="tbtn" data-a="tour" aria-pressed="false" aria-controls="tourpanel">${ic('compass')}Recorrido guiado</button>`}
+<button type="button" class="iconbtn" data-a="help" aria-label="Ayuda y atajos" title="Ayuda y atajos (?)">${ic('help')}</button>
+</header>
+<main id="main" tabindex="-1">${content}</main></div>
+${S.tour?tourPanel():''}</div>`}
+
+function logo(s){return `<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#9CCFC8"/><circle cx="20" cy="20" r="13.5" fill="#4D9EA2"/><circle cx="20" cy="20" r="8.5" fill="#1C6F7B"/><circle cx="20" cy="20" r="4" fill="#fff"/></svg>`}
+
+function tourIdx(){return TOUR.findIndex(s=>!s.done())}
+function tourPanel(){
+const cur=tourIdx();const done=TOUR.filter(s=>s.done()).length;let html='';let lastAct='';
+TOUR.forEach((s,k)=>{
+if(s.act!==lastAct){if(lastAct)html+='</div>';const u=USERS.find(x=>x.id===s.act);html+=`<div class="act"><h3>${s.act==='gmora'?ic('chart'):`<span class="av" aria-hidden="true">${u.ini}</span>`}${ACT_NAMES[s.act]}</h3>`;lastAct=s.act}
+const isCur=k===cur,isDone=s.done();
+html+=`<div class="tstep${isDone?' done':''}${isCur?' cur':''}" ${isCur?'aria-current="step"':''}><span class="n" aria-hidden="true">${isDone?'✓':k+1}</span><div><div class="t"><span class="sr">Paso ${k+1}${isDone?', completado':''}: </span>${s.t}</div>
+${isCur?`<p class="d">${s.d} <span class="mono">${s.rf}</span></p><div class="actions">${tourAction(s)}</div>`:''}</div></div>`});
+html+='</div>';
+return `<aside class="tourp" id="tourpanel" aria-label="Recorrido guiado"><header><h2>Recorrido guiado</h2><p>Doce pasos que cubren el simulacro PA-18 de principio a fin. Cada paso se marca solo cuando lo completas.</p>
+<div class="tprog"><div class="progress" role="progressbar" aria-label="Avance del recorrido" aria-valuemin="0" aria-valuemax="12" aria-valuenow="${done}"><i style="width:${done/12*100}%"></i></div><span>${done} de 12</span></div></header>
+<div class="acts" tabindex="0" role="region" aria-label="Pasos del recorrido">${cur<0?`<div class="act"><div class="banner b-ok">${ic('check')}<div><b>Recorrido completo</b><p>Puedes seguir explorando o reiniciar la demostración.</p></div></div></div>`:''}${html}</div>
+<footer><button type="button" class="btn sm" data-a="reset">${ic('undo')}Reiniciar demostración</button><button type="button" class="btn sm quiet" data-a="tour">Ocultar panel</button></footer></aside>`}
+function tourAction(s){
+if(S.user!==s.act&&!(s.act==='gmora'&&S.user&&canView('kpi'))&&s.view!=='login')return `<button type="button" class="btn sm primary" data-switch="${s.act}">${ic('users')}Cambiar a ${uname(s.act)}</button>`;
+if(s.view==='login')return '';
+const here=S.view===s.view;
+const L={detail:'la liberación',incident:'el incidente',new:'Nueva liberación',rel:'Liberaciones',exc:'Excepciones',audit:'la bitácora',policy:'la política',kpi:'Indicadores'};
+return `${here?'':`<button type="button" class="btn sm primary" data-tgo="${s.view}">Ir a ${L[s.view]}</button>`}<button type="button" class="btn sm" data-a="where">Mostrar dónde</button>`}
+
+const V={};
+V.login=()=>{
+const u=USERS.find(x=>x.id===S.pendingUser);
+return `<div class="login"><section class="lart" aria-label="Presentación">
+<div class="brand" style="padding:0">${logo(40)}<div><b style="font-size:19px">PDPA Console</b><small>Plataforma de despliegue progresivo por anillos</small></div></div>
+${bigRings()}
+<h1>Ningún contenido llega a toda la flota sin demostrar que es seguro.</h1>
+<p>Cada actualización avanza por cuatro anillos de sensores y se detiene sola si la salud cae.</p>
+<p class="foot">Prototipo funcional con datos simulados, Proyecto Integrador de Planteamiento de Problemas de TI.</p></section>
+<section class="lform" aria-labelledby="lt">
+${loginHint()}<ol class="steps" aria-label="Pasos para entrar"><li class="${S.loginStep>1?'done':'cur'}"><span>Cuenta</span></li><li class="${S.loginStep===2?'cur':''}"><span>Segundo factor</span></li></ol>
+${S.loginStep===1?`<h2 id="lt">Inicia sesión</h2><p>Elige una cuenta de demostración. Cada una tiene un rol con permisos distintos.</p>
+<div class="acc" role="radiogroup" aria-label="Cuentas de demostración">${USERS.map(x=>`<div class="opt" role="radio" tabindex="${x.id===S.pendingUser?0:-1}" aria-checked="${x.id===S.pendingUser}" data-acc="${x.id}" data-tour="acc-${x.id}"><span class="av" aria-hidden="true">${x.ini}</span><div style="flex:1"><b>${x.name}</b><span>${ROLES[x.role].name}. ${ROLES[x.role].does}.</span></div><span class="radio" aria-hidden="true"></span></div>`).join('')}</div>
+<div class="field"><label for="pw">Contraseña</label><input class="in" id="pw" type="password" value="demo-password" autocomplete="current-password"><span class="hint">Las cuentas de demostración ya tienen la contraseña escrita.</span></div>
+<div class="actions"><button type="button" class="btn primary" data-a="login1" style="flex:1">Continuar</button></div>`:
+`<h2 id="lt">Verificación en dos pasos</h2><p>Escribe el código de 6 dígitos de la aplicación autenticadora de ${u.name}.</p>
+<div class="otp" role="group" aria-label="Código de verificación">${[0,1,2,3,4,5].map(i=>`<input inputmode="numeric" autocomplete="one-time-code" maxlength="1" data-otp="${i}" aria-label="Dígito ${i+1} de 6">`).join('')}</div>
+<p class="why">${ic('info')}<span>Código de demostración: <span class="mono">481702</span>. <button type="button" class="linkbtn" data-a="otpfill">Escribirlo por mí</button></span></p>
+${S.loginErr?`<div class="banner b-bad" role="alert" style="margin:12px 0">${ic('alert')}<div><b>Acceso denegado</b><p>${esc(S.loginErr)}</p></div></div>`:''}
+<div class="actions" style="margin-top:14px"><button type="button" class="btn primary" data-a="login2" style="flex:1">Verificar y entrar</button><button type="button" class="btn" data-a="fido">Usar llave de seguridad</button></div>
+<div class="actions" style="margin-top:10px"><button type="button" class="btn quiet sm" data-a="back1">Elegir otra cuenta</button><button type="button" class="btn quiet sm" data-a="skipmfa">Intentar entrar sin segundo factor</button></div>
+<p class="why">${ic('lock')}<span>Entrarás como <b>${ROLES[u.role].name}</b>. El menú y las acciones se limitan a ese rol. ${req('RF-13')}</span></p>`}
+</section></div>`};
+function loginHint(){
+if(!S.tour)return '';const k=tourIdx();if(k<0)return '';const s=TOUR[k];
+const msg=S.loginStep===1?(S.pendingUser===s.act?'Pulsa «Continuar».':`Elige la cuenta de ${uname(s.act)}.`):'Pulsa «Escribirlo por mí» y luego «Verificar y entrar».';
+return `<div class="banner b-info" style="margin-bottom:18px">${ic('compass')}<div><b>Recorrido guiado, paso ${k+1} de 12</b><p>${k===0?'':s.t+'. '}${msg}</p></div></div>`}
+function bigRings(){return `<svg class="art" viewBox="0 0 640 640" aria-hidden="true">${[[300,'#174957'],[230,'#1C6F7B'],[160,'#4D9EA2'],[90,'#9CCFC8']].map(([r,c],k)=>`<circle cx="320" cy="320" r="${r}" fill="${c}" opacity="${0.55+k*0.12}"/>`).join('')}<circle cx="320" cy="320" r="34" fill="#F2F5F6"/></svg>`}
+
+V.rel=()=>{
+const pilot=S.releases.filter(r=>!r.hist);const live=S.releases.filter(r=>r.state==='EN_ANILLO');const halted=S.releases.filter(r=>(r.state==='DETENIDA'||r.state==='RESUELTA')&&S.now-(r.halted||0)<1440*M);
+const cur=live[0];
+const rows=[...S.releases].reverse().map(r=>`<tr class="go" data-rel="${r.id}"><td><div class="cell2">${ringGlyph(r)}<div><button type="button" class="linkbtn mono" data-rel="${r.id}">${r.id}</button><small>Versión ${r.ver}${r.exc?', vía de excepción':''}</small></div></div></td><td>${stateChip(r)}</td><td>${r.state==='EN_ANILLO'?`${clk(S.now-r.enter[r.ring])} de ${dwellOf(r,r.ring)} min`:r.state==='COMPLETADA'?'Disponible para toda la flota':'Sin avance'}</td><td>${esc(r.by)}</td><td>${r.hist?ago(r.enter[0]):'hoy, '+hm(r.enter[0])}</td></tr>`).join('');
+return `<div class="ph"><div><h1>Liberaciones de contenido</h1><p>Contenido de respuesta rápida del IPC Template Type para el sensor de Windows. Cada liberación avanza de R0 a R3 solo si se mantiene sana.</p></div><div class="sp"></div>
+${can('create')?`<button type="button" class="btn primary" data-a="new" data-tour="new">${ic('plus')}Nueva liberación</button>`:`<span class="why">${ic('lock')}Tu rol puede consultar, pero no crear liberaciones.</span>`}</div>
+<div class="stats" role="list">
+<div class="stat" role="listitem"><div class="l">En observación ${req('RF-02')}</div><div class="v">${live.length}</div><div class="n">${cur?`${cur.id} en R${cur.ring}`:'Ninguna en curso'}</div></div>
+<div class="stat" role="listitem"><div class="l">Detenidas hoy ${req('RF-05')}</div><div class="v" style="color:${halted.length?'var(--bad)':'inherit'}">${halted.length}</div><div class="n">${halted.length?'Parada automática, '+(halted[0].inc||''):'Sin paradas'}</div></div>
+<div class="stat" role="listitem"><div class="l">Liberaciones del piloto</div><div class="v">${pilot.length}</div><div class="n">Creadas en esta demostración</div></div>
+<div class="stat" role="listitem"><div class="l">Cobertura por anillos</div><div class="v" style="color:var(--ok)">100 %</div><div class="n">Ninguna liberación saltó anillos (K07)</div></div></div>
+<section class="panel" aria-labelledby="th"><header><h2 id="th">Todas las liberaciones</h2><div class="sp"></div><span class="why" style="margin:0">${ic('info')}Selecciona una fila para ver su detalle.</span></header>
+<div class="tablewrap"><table><thead><tr><th scope="col">Liberación</th><th scope="col">Estado</th><th scope="col">Observación ${req('RF-02')}</th><th scope="col">Creada por</th><th scope="col">Creada</th></tr></thead><tbody>${rows}</tbody></table></div>
+${pilot.length?'':`<div class="empty" style="border-top:1px solid var(--line2)"><b>Aún no hay liberaciones del piloto</b>${can('create')?'Crea la primera con «Nueva liberación».':'Las liberaciones aparecerán aquí cuando Ingeniería o SRE las creen.'}</div>`}</section>`};
+
+V.new=()=>{
+const d=S.draft;const id='RR-IPC-'+String(S.nextRel).padStart(4,'0');
+const L=[['validator','Validador de contenido','Revisa la sintaxis de la plantilla'],['compile','Campos en compilación','Compara los campos entregados con los definidos'],['interp','Prueba en el intérprete','Ejecuta la instancia en un intérprete aislado'],['nowild','Criterios sin comodín','Prueba cada campo con valores reales'],['sign','Firma digital','Firma con la clave protegida en el HSM']];
+const res=c=>{if(!d.checks)return ['wait','clock','Pendiente'];const v=d.checks[c];if(v==null)return ['wait','clock','En espera'];if(v==='run')return ['run','spin','Ejecutando'];
+if(v===true)return ['ok','check',{validator:'Aprobado, 0 hallazgos',compile:'21 entregados, 21 definidos',interp:'Sin lecturas fuera de límites',nowild:'21 de 21 campos',sign:'Firmado, '+d.hash}[c]];
+if(v==='skip')return ['wait','lock','No se firma: hay verificaciones fallidas'];return ['bad','x',{compile:'20 entregados, 21 definidos',interp:'Lectura fuera de límites en el campo 21',nowild:'Falla en el campo 21'}[c]]};
+const finished=d.checks&&!d.running;const failed=finished&&Object.values(d.checks).some(v=>v===false);const ok=finished&&!failed;const stepN=!d.checks?1:ok?3:2;
+return `<div class="ph"><div><h1>Nueva liberación</h1><p>El envío al primer anillo solo se habilita cuando todas las verificaciones pasan. ${req('RF-01')}</p></div></div>
+<ol class="steps" aria-label="Progreso"><li class="${stepN>1?'done':'cur'}"><span>Datos de la instancia</span></li><li class="${stepN>2?'done':stepN===2?'cur':''}"><span>Verificaciones</span></li><li class="${stepN===3?'cur':''}"><span>Envío a R0</span></li></ol>
+<div class="cols">
+<section class="panel" aria-labelledby="h1d"><header><h2 id="h1d">Datos de la instancia</h2></header><div class="pb">
+<div class="grid2"><div class="field"><label for="f-id">Instancia</label><input class="in mono" id="f-id" readonly value="${id}"></div><div class="field"><label for="f-tt">Plantilla y canal</label><input class="in" id="f-tt" readonly value="IPC Template Type, CF-291"></div></div>
+<div class="field"><label for="art">Artefacto de contenido</label><select class="in" id="art" ${d.running?'disabled':''}><option value="bad" ${d.art==='bad'?'selected':''}>ipc_instance_${S.nextRel}.bin (20 valores para 21 campos)</option><option value="good" ${d.art==='good'?'selected':''}>ipc_instance_${S.nextRel}b.bin (corregido, 21 valores)</option></select>
+<span class="hint">El primero reproduce el defecto del Channel File 291 del 19 de julio de 2024.</span></div>
+<div class="field"><label for="mot">Motivo del cambio</label><textarea class="in" id="mot">${esc(d.motivo)}</textarea></div>
+<label class="opt" data-tour="sim" style="margin:0" for="simck"><input type="checkbox" id="simck" ${d.sim?'checked':''} ${d.running?'disabled':''} style="width:20px;height:20px;margin:1px 0 0;accent-color:var(--acc)"><div><b>Simulacro PA-18</b><span>Marca la instancia como defectuosa sintética: pasa las verificaciones, pero falla al llegar a R1. Solo en preproducción.</span></div></label>
+</div></section>
+<section class="panel" aria-labelledby="h2v"><header><h2 id="h2v">Verificaciones previas</h2><div class="sp"></div>${req('RF-01')}</header><div class="pb" aria-live="polite">
+${L.map(([c,n,sub])=>{const [st,icon,txt]=res(c);return `<div class="check"><span class="st ${st}">${ic(icon)}</span><div class="tx"><b title="${esc(sub)}">${n}</b><span style="color:${st==='bad'?'var(--bad)':st==='ok'?'var(--ok)':'var(--ink3)'};font-weight:${st==='bad'||st==='ok'?500:400}">${esc(txt)}</span></div></div>`}).join('')}
+${failed?`<div class="banner b-bad" style="margin-top:14px">${ic('alert')}<div><b>Envío bloqueado en ${d.blockedIn} s</b><p>${Object.values(d.checks).filter(v=>v===false).length} verificaciones fallaron en el campo 21. Corrige el artefacto y vuelve a verificar.</p></div></div>`:''}
+${ok?`<div class="banner b-ok" style="margin-top:14px">${ic('check')}<div><b>Lista para enviar a R0</b><p>Todas las verificaciones pasaron y el artefacto está firmado.${d.sim?' El simulacro está activo: el defecto aparecerá en R1.':''}</p></div></div>`:''}
+<div class="actions" style="margin-top:16px">
+<button type="button" class="btn primary" data-a="send" ${ok?'':'aria-disabled="true"'} data-tour="send">Enviar a R0</button>
+<button type="button" class="btn" data-a="runchecks" data-tour="run" ${d.running?'aria-disabled="true"':''}>${d.checks?'Volver a verificar':'Ejecutar verificaciones'}</button>
+<button type="button" class="btn quiet" data-go="rel">Cancelar</button></div>
+${ok?'':`<p class="why">${ic('info')}<span>${!d.checks?'Ejecuta las verificaciones para habilitar el envío.':failed?'El envío sigue bloqueado mientras haya verificaciones fallidas.':'Esperando a que terminen las verificaciones.'}</span></p>`}
+</div></section></div>
+<section class="panel" style="margin-top:18px" aria-labelledby="h3p"><header><h2 id="h3p">Plan de anillos que se aplicará</h2><div class="sp"></div>${req('RF-02')}</header><div class="pb">
+<div class="tiles t4">${RINGS.map(x=>`<div class="tile"><div class="k"><b>${x.id}</b>${x.name}</div><div class="v" style="font-size:20px">${x.dwell?x.dwell+' min':'Sin límite'}</div><div class="m">${x.dwell?'Observación mínima, ':''}${fmt(FLEET*x.pct)} sensores</div></div>`).join('')}</div>
+<p class="why">${ic('lock')}Cambiar el plan de anillos requiere permiso de Seguridad.</p></div></section>`};
+
+function ringMap(r,live){
+const radii=[34,62,92,124];const C=130;
+const circles=[3,2,1,0].map(k=>{let fill='#E5ECEF',stroke='#CBD6DB',dash='4 4',extra='';
+if(r.state==='COMPLETADA'||k<r.ring){fill=['#0F3440','#1C6F7B','#4D9EA2','#9CCFC8'][k];stroke='#fff';dash=''}
+if(k===r.ring&&live){fill=['#0F3440','#1C6F7B','#4D9EA2','#9CCFC8'][k];stroke='#E3A008';dash='';extra='class="pulse"'}
+if(k===r.haltRing&&!live&&r.state!=='COMPLETADA'){fill='#B4321F';stroke='#fff';dash=''}
+return `<circle ${extra} cx="${C}" cy="${C}" r="${radii[k]}" fill="${fill}" stroke="${stroke}" stroke-width="${k===r.ring&&live?3:1.5}" ${dash?`stroke-dasharray="${dash}"`:''}/>`}).join('');
+const exp=r.state==='COMPLETADA'?100:RINGS[Math.min(r.ring,3)].pct*100;
+return `<svg viewBox="0 0 260 260" role="img" aria-label="Mapa de anillos: ${live?'en observación en R'+r.ring:r.state==='COMPLETADA'?'completada':'detenida en R'+r.haltRing}. ${pct(exp,exp<1?2:0)} de la flota expuesta.">
+<style>.pulse{animation:pl 2s ease-in-out infinite}@keyframes pl{50%{stroke-opacity:.35}}</style>${circles}
+<text x="${C}" y="${C-2}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="17" font-weight="600" fill="#fff">${pct(exp,exp<1?2:0)}</text><text x="${C}" y="${C+14}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="10" fill="#DDEFEF">expuesto</text></svg>`}
+
+V.detail=()=>{
+const r=rel(S.sel);if(!r)return `<div class="empty"><b>Liberación no encontrada</b><button type="button" class="btn" data-go="rel">Volver a Liberaciones</button></div>`;
+const i=Math.min(r.ring,3);const live=r.state==='EN_ANILLO';const el=r.enter[i]!=null?S.now-r.enter[i]:0;const need=dwellOf(r,i)*M;
+const recent=r.samples.filter(s=>s.t>=r.enter[i]);const last=recent[recent.length-1]||{hb:99.98,t:S.now};
+const bsod=recent.reduce((a,s)=>a+s.bs,0),rst=recent.reduce((a,s)=>a+s.rs,0);
+const hbOk=last.hb>=S.rules.hb,bOk=bsod<S.rules.bsod,rOk=rst<S.rules.restart,dOk=el>=need;
+const canProm=live&&hbOk&&bOk&&rOk&&dOk&&i<3&&can('promote');
+const why=!live?'La liberación ya no está en observación.':!can('promote')?'Tu rol no puede promover liberaciones.':!hbOk||!bOk||!rOk?'La salud del anillo no cumple los criterios.':!dOk?`Faltan ${clk(need-el)} de observación mínima en R${i}.`:'';
+const legend=RINGS.map((x,k)=>{let s='Pendiente';if(k<i||r.state==='COMPLETADA')s='Sano, '+Math.round(((r.enter[k+1]??S.now)-r.enter[k])/M)+' min';if(k===i&&live)s=`Observando, ${Math.floor(el/M)} de ${dwellOf(r,k)||'—'} min`;if(k===r.haltRing&&!live&&r.state!=='COMPLETADA')s='Detenida aquí';if(k===3&&r.state==='COMPLETADA')s='Abierta a toda la flota';
+return `<li><span class="sw" style="background:${['#0F3440','#1C6F7B','#4D9EA2','#9CCFC8'][k]}"></span><div><b>${x.id}, ${x.name}</b> <span style="display:inline">${fmt(FLEET*x.pct)} sensores</span></div><span class="chip ${k===r.haltRing&&!live&&r.state!=='COMPLETADA'?'c-bad':k===i&&live?'c-info':s.startsWith('Sano')||s.startsWith('Abierta')?'c-ok':'c-mute'}">${s}</span></li>`}).join('');
+const pol=S.policy;
+return `<div class="ph"><div><h1 class="mono" style="font-family:var(--mono);font-weight:500">${r.id}</h1><p>Versión ${r.ver} del IPC Template Type. Creada por ${esc(r.by)} a las ${hm(r.enter[0])}${r.exc?', vía de excepción '+r.exc.id:''}.</p></div><div class="sp"></div>${stateChip(r)}</div>
+${r.inc?`<div class="banner b-bad" style="margin-bottom:18px">${ic('alert')}<div style="flex:1"><b>Esta liberación se detuvo en R${r.haltRing}</b><p>El contenido nunca pasó a los anillos siguientes. El incidente ${r.inc} sigue la reversión.</p></div><button type="button" class="btn sm" data-inc="${r.inc}">Ver incidente</button></div>`:''}
+<div class="cols wide">
+<section class="panel" aria-labelledby="hr"><header><h2 id="hr">Avance por anillos</h2><div class="sp"></div>${req('RF-02')}</header>
+<div class="pb ringmap" data-tour="ringmap">${ringMap(r,live)}<ul class="legend">${legend}</ul></div>
+<div class="gauge">
+<div><div class="l">Latidos esperados ${req('RF-04')}</div><div class="v" style="color:${hbOk?'var(--ok)':'var(--bad)'}">${ic(hbOk?'check':'alert')}${pct(last.hb,2)}</div><div class="n">Se detiene por debajo de ${pct(S.rules.hb)}</div></div>
+<div><div class="l">Pantallas azules</div><div class="v" style="color:${bOk?'var(--ok)':'var(--bad)'}">${ic(bOk?'check':'alert')}${fmt(bsod)}</div><div class="n">Atribuidas al contenido, límite ${S.rules.bsod}</div></div>
+<div><div class="l">Reinicios inesperados</div><div class="v" style="color:${rOk?'var(--ok)':'var(--bad)'}">${ic(rOk?'check':'alert')}${fmt(rst)}</div><div class="n">Atribuidos al contenido, límite ${S.rules.restart}</div></div></div></section>
+<div class="stack">
+<section class="panel" aria-labelledby="hc"><header><h2 id="hc">${i<3&&live?'Para promover a R'+(i+1):'Criterios de salud'}</h2><div class="sp"></div>${req('RF-03')}</header><div class="pb">
+${[[hbOk,'Latidos esperados de al menos '+pct(S.rules.hb)],[bOk,'Ninguna pantalla azul atribuida al contenido'],[rOk,'Ningún reinicio atribuido al contenido'],[dOk,dOk?`Observación mínima cumplida (${dwellOf(r,i)} min)`:`Observación mínima: faltan ${clk(need-el)}`]].map(([o,t],k)=>`<div class="check"><span class="st ${o?'ok':k===3?'warn':'bad'}">${ic(o?'check':k===3?'clock':'x')}</span><div class="tx"><b>${t}</b></div></div>`).join('')}
+<div class="actions" style="margin-top:14px">
+<button type="button" class="btn primary" data-a="promote" data-tour="promote" ${canProm?'':'aria-disabled="true"'} aria-describedby="whyprom">${ic('up')}${i<3?'Promover a R'+(i+1):'Promover'}</button>
+<button type="button" class="btn danger" data-a="halt" ${live&&can('halt')?'':'aria-disabled="true"'}>${ic('stop')}Detener</button>
+<button type="button" class="btn" data-a="rollback" ${r.state==='DETENIDA'&&r.haltedBy==='persona'&&!r.inc&&can('rollback')?'':'aria-disabled="true"'}>${ic('undo')}Revertir</button></div>
+<p class="why" id="whyprom">${ic('info')}<span>${why||'Todos los criterios se cumplen. Puedes promover.'} «Revertir» se habilita después de detener.</span></p>
+${r.state==='COMPLETADA'&&r.enter[3]?`<div class="banner b-info" style="margin-top:12px">${ic('building')}<div><b>Política de Banco Ejemplo ${req('RF-07')}</b><p>Recibe este contenido desde las ${hm(r.enter[3]+(pol.defined?pol.delay:0)*60*M)} UTC (R3${pol.defined?' más '+pol.delay+' h':', sin demora'}).</p></div></div>`:''}
+</div></section>
+<section class="panel" aria-labelledby="hl"><header><h2 id="hl">Latidos en R${i}</h2><div class="sp"></div><span class="why" style="margin:0">Datos de hace ${live?Math.max(0,Math.round((S.now-last.t)/1000)):'—'} s</span></header><div class="pb">${chart(recent)}</div></section>
+</div></div>`};
+
+function chart(rs){
+const W=360,H=170,pl=40,pr=6,pt=10,pb=14;const lo=96,hi=100.2;
+const y=v=>pt+(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo)*(H-pt-pb);
+const pts=rs.length?rs:[{hb:99.98},{hb:99.98}];const x=k=>pl+(pts.length<2?0:k/(pts.length-1))*(W-pl-pr);
+const line=pts.map((s,k)=>x(k).toFixed(1)+','+y(s.hb).toFixed(1)).join(' ');
+const area=`${pl},${H-pb} ${line} ${W-pr},${H-pb}`;
+return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Latidos esperados: último valor ${pct(pts[pts.length-1].hb,2)}, umbral ${pct(S.rules.hb)}">
+${[100,99,98,97].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#E5ECEF"/><text x="2" y="${y(v)+4}" font-size="12" fill="#5A6B75" font-family="IBM Plex Sans,sans-serif">${v} %</text>`).join('')}
+<polygon points="${area}" fill="#1C6F7B" opacity=".08"/>
+<line x1="${pl}" x2="${W-pr}" y1="${y(S.rules.hb)}" y2="${y(S.rules.hb)}" stroke="#B4321F" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+<text x="${W-pr}" y="${y(S.rules.hb)+15}" text-anchor="end" font-size="12" fill="#B4321F" font-family="IBM Plex Sans,sans-serif">umbral ${pct(S.rules.hb)}</text>
+<polyline points="${line}" fill="none" stroke="#1C6F7B" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg>`}
+
+V.incident=()=>{
+const i=inc(S.selInc);if(!i)return `<div class="empty"><b>Incidente no encontrado</b><button type="button" class="btn" data-go="inc">Volver a Incidentes</button></div>`;
+const r=rel(i.rel);const mt=i.metrics;const prog=i.rb.target?i.rb.restored/i.rb.target:1;const res=!!i.resolved;const k02=i.halted-i.first;
+const tl=[r&&i.ring>0?['info',r.enter[i.ring],'Promoción a R'+i.ring,`R${i.ring-1} se observó ${Math.round((r.enter[i.ring]-r.enter[i.ring-1])/M)} minutos sin alertas`]:null,
+['bad',i.first,'Primera muestra fuera de umbral','Primera pantalla azul atribuida al contenido en R'+i.ring],
+['info',i.detect||i.first+60000,'El agregador confirma el umbral','Ventana de agregación de 60 s'],
+['bad',i.halted,'Publicación detenida','Parada automática, sin intervención humana'],
+['info',i.rb.start,'Reversión iniciada',dur(i.rb.start-i.halted)+' después de la parada'],
+i.acked?['ok',i.acked,'Incidente reconocido','MTTA de '+dur(i.acked-i.opened)]:null,
+res?['ok',i.resolved,'Incidente resuelto','El 95 % de los sensores ya ejecuta el último contenido bueno']:null].filter(Boolean).filter(x=>x[1]<=S.now||i.hist).sort((a,b)=>a[1]-b[1]);
+return `<div class="ph"><div><h1>${i.id}</h1><p>${esc(i.cause)}. Liberación <button type="button" class="linkbtn mono" data-rel="${i.rel}" ${r?'':'disabled'}>${i.rel}</button>, anillo R${i.ring}.</p></div><div class="sp"></div>${res?chip('ok','check','Resuelto'):i.acked?chip('warn','clock','Reconocido, en reversión'):chip('bad','alert','Sin reconocer')}</div>
+<div class="banner ${res?'b-ok':'b-bad'}" style="margin-bottom:18px">${ic(res?'check':'stop')}<div><b>${res?'El contenido defectuoso quedó contenido en R'+i.ring:'Publicación detenida automáticamente en R'+i.ring}</b><p>${res?`Solo ${fmt(i.exposed)} sensores (${pct(i.exposed/FLEET*100,2)} de la flota) recibieron el contenido, y ya están restaurados.`:`El contenido no avanzará a R${i.ring+1}. ${fmt(i.exposed)} sensores (${pct(i.exposed/FLEET*100,2)} de la flota) están expuestos y en reversión.`}</p></div></div>
+<div class="stats" role="list">
+<div class="stat" role="listitem"><div class="l">Tiempo de parada (K02) ${req('RF-05')}</div><div class="v" style="color:${k02<=120000?'var(--ok)':'var(--bad)'}">${dur(k02)}</div><div class="n">Objetivo: 120 s o menos</div></div>
+<div class="stat" role="listitem"><div class="l">MTTA (K01) ${req('RF-12')}</div><div class="v">${i.acked?dur(i.acked-i.opened):`<span class="mono" style="font-size:24px">${clk(S.now-i.opened)}</span>`}</div><div class="n">${i.acked?'Reconocido a las '+hms(i.acked):'Corriendo hasta que alguien lo reconozca'}</div></div>
+<div class="stat" role="listitem"><div class="l">MTTR (K03)</div><div class="v">${res?dur(i.resolved-i.opened):'—'}</div><div class="n">Objetivo: 30 min o menos</div></div>
+<div class="stat" role="listitem"><div class="l">Radio de impacto (K06)</div><div class="v">${pct(i.exposed/FLEET*100,2)}</div><div class="n">Objetivo: 1 % o menos</div></div></div>
+<div class="cols wide">
+<section class="panel" aria-labelledby="ht"><header><h2 id="ht">Línea de tiempo (UTC)</h2><div class="sp"></div>${req('RF-05')}</header><div class="pb"><ol class="tl">${tl.map(([tone,ts,t,d])=>`<li class="${tone}"><span class="tm">${hms(ts)}</span><span class="mk" aria-hidden="true"></span><div class="ds"><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol>
+<dl class="kv" style="margin-top:6px;padding-top:12px;border-top:1px solid var(--line2)"><dt>Latidos perdidos</dt><dd>${pct(Math.max(0,100-mt.hb))} (límite ${pct(100-S.rules.hb)})</dd><dt>Pantallas azules</dt><dd>${fmt(mt.bs)} atribuidas al sensor</dd><dt>Reinicios</dt><dd>${fmt(mt.rs)} atribuidos al sensor</dd></dl></div></section>
+<div class="stack">
+<section class="panel" aria-labelledby="hb" data-tour="rollback"><header><h2 id="hb">Reversión al último contenido bueno</h2><div class="sp"></div>${req('RF-06')}</header><div class="pb">
+<div class="progress" role="progressbar" aria-label="Sensores restaurados" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(prog*100)}"><i style="width:${(prog*100).toFixed(1)}%"></i></div>
+<p style="margin:10px 0 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${fmt(i.rb.restored)} de ${fmt(i.rb.target)} sensores</b><span class="mono">${pct(prog*100)}</span></p>
+<p class="why" style="margin-top:6px">${ic('clock')}<span>${res?'Completada en '+dur(i.resolved-i.rb.start)+'.':'Iniciada a las '+hms(i.rb.start)+'. Meta: 95 % en 30 min o menos.'}</span></p></div></section>
+<section class="panel" aria-labelledby="hn"><header><h2 id="hn">Notificaciones</h2><div class="sp"></div>${req('RF-09')}</header><div class="pb">
+${i.notif.length?i.notif.map(([t,ts])=>`<div class="check"><span class="st ${S.now>=ts?'ok':'wait'}">${ic(S.now>=ts?'check':'clock')}</span><div class="tx"><b>${t}</b></div><span class="mono">${S.now>=ts?hms(ts):'Enviando'}</span></div>`).join(''):'<p class="why" style="margin:0">Incidente histórico; las notificaciones se archivaron.</p>'}</div></section>
+<section class="panel" aria-labelledby="ha"><header><h2 id="ha">Responsable de guardia</h2><div class="sp"></div>${req('RF-12')}</header><div class="pb">
+${i.acked?`<div class="banner b-ok">${ic('check')}<div><b>Reconocido a las ${hms(i.acked)}</b><p>El MTTA de este incidente es ${dur(i.acked-i.opened)}.</p></div></div>`:`<p style="margin:0 0 12px">Reconocer confirma que una persona está a cargo. Detiene el contador del MTTA.</p>`}
+<div class="actions" style="margin-top:12px"><button type="button" class="btn ok" data-a="ack" data-tour="ack" ${!i.acked&&can('ack')?'':'aria-disabled="true"'}>${ic('check')}Reconocer incidente</button>${canView('audit')?'<button type="button" class="btn" data-go="audit">Ver en la bitácora</button>':''}</div>
+${!i.acked&&!can('ack')?`<p class="why">${ic('lock')}Solo el rol Operador SRE puede reconocer incidentes.</p>`:''}</div></section>
+</div></div>`};
+
+V.inc=()=>{
+const list=[...S.incidents].reverse();
+return `<div class="ph"><div><h1>Incidentes</h1><p>Paradas automáticas y manuales. Un incidente detenido en un anillo pequeño es el control funcionando.</p></div></div>
+<section class="panel" aria-labelledby="hi"><header><h2 id="hi">Historial</h2></header><div class="tablewrap"><table><thead><tr><th scope="col">Incidente</th><th scope="col">Anillo</th><th scope="col">Apertura</th><th scope="col" class="num">Parada</th><th scope="col" class="num">MTTA</th><th scope="col" class="num">MTTR</th><th scope="col">Estado</th></tr></thead><tbody>
+${list.map(i=>`<tr class="go" data-inc="${i.id}"><td><button type="button" class="linkbtn mono" data-inc="${i.id}">${i.id}</button><div style="font-size:13px;color:var(--ink3)">${esc(i.cause)}</div></td><td>R${i.ring}</td><td>${i.hist?ago(i.opened):'hoy, '+hms(i.opened)}</td><td class="num">${dur(i.halted-i.first)}</td><td class="num">${i.acked?dur(i.acked-i.opened):'—'}</td><td class="num">${i.resolved?dur(i.resolved-i.opened):'—'}</td><td>${i.resolved?chip('ok','check','Resuelto'):i.acked?chip('warn','clock','En reversión'):chip('bad','alert','Sin reconocer')}</td></tr>`).join('')}</tbody></table></div></section>`};
+
+V.policy=()=>{
+const p=S.policy;const err=p.err;
+return `<div class="ph"><div><h1>Política de recepción</h1><p>Banco Ejemplo S. A., servicio crítico de banca con 18 400 sensores. Decide cuándo llegan los contenidos nuevos a tus equipos. ${req('RF-07')}</p></div><div class="sp"></div>${p.defined?chip('ok','check','Política definida'):chip('warn','info','Sin política: se aplica R3')}</div>
+<div class="cols">
+<section class="panel" aria-labelledby="hp1"><header><h2 id="hp1">Momento de recepción</h2></header><div class="pb">
+<div role="radiogroup" aria-labelledby="rg-l"><p id="rg-l" class="field lab" style="margin:0 0 8px">Anillo desde el que recibes</p>
+${[['R2','Adopción temprana','Recibes cuando el contenido ya pasó R0 y R1.'],['R3','Disponibilidad general','Recibes cuando R2 se mantuvo sano. Recomendado para servicios críticos.']].map(([k,n,d])=>`<div class="opt" role="radio" tabindex="${p.ring===k?0:-1}" aria-checked="${p.ring===k}" data-ring="${k}"><span class="radio" aria-hidden="true"></span><div><b>${k}, ${n}</b><span>${d}</span></div></div>`).join('')}</div>
+<div class="field" style="margin-top:8px"><label for="dl">Demora adicional después de ${p.ring}</label>
+<div class="stepper"><button type="button" data-a="dminus" aria-label="Restar una hora">−</button><input id="dl" type="number" min="0" max="72" step="1" value="${esc(p.delayDraft??p.delay)}" aria-describedby="dl-h${err?' dl-e':''}" ${err?'aria-invalid="true"':''}><button type="button" data-a="dplus" aria-label="Sumar una hora">+</button></div>
+<span class="hint" id="dl-h">Horas enteras entre 0 y 72.</span>${err?`<span class="err" id="dl-e">${ic('alert')}${esc(err)}</span>`:''}</div>
+<div class="field"><label for="wn">Ventana de mantenimiento</label><input class="in" id="wn" value="${esc(p.win)}"></div></div></section>
+<section class="panel" aria-labelledby="hp2"><header><h2 id="hp2">Grupos de equipos</h2></header><div class="tablewrap"><table><thead><tr><th scope="col">Grupo</th><th scope="col" class="num">Equipos</th><th scope="col">Recepción</th></tr></thead><tbody>
+${p.groups.map((g,k)=>`<tr><td>${g[0]}</td><td class="num">${fmt(g[1])}</td><td><label class="sr" for="g${k}">Recepción de ${g[0]}</label><select class="in" id="g${k}" data-grp="${k}" style="min-height:36px;padding:4px 8px;max-width:150px">${['R2','R3','R3 + 12 h','R3 + 24 h'].map(o=>`<option ${o===g[2]?'selected':''}>${o}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>
+<div class="pb" style="border-top:1px solid var(--line2)">
+<div class="toggle"><button type="button" class="switch" role="switch" aria-checked="${!!p.notify}" data-a="tgN" aria-labelledby="tn"></button><span id="tn">Avisarme de paradas y reversiones</span></div>
+<div class="toggle"><button type="button" class="switch" role="switch" aria-checked="${!!p.siem}" data-a="tgS" aria-labelledby="ts"></button><span id="ts">Enviar eventos al SIEM del banco</span></div></div></section></div>
+<div class="savebar" role="region" aria-label="Guardar cambios">${ic('info')}<span>${p.saved?`Guardada a las ${hms(p.saved)}. Los cambios aplican desde la próxima liberación.`:'Los cambios aplican desde la próxima liberación y quedan en la bitácora.'}</span><div class="sp"></div>
+<button type="button" class="btn sm" data-a="cancelpol">Descartar</button><button type="button" class="btn sm primary" data-a="savepol" data-tour="savepol">Guardar política</button></div>`};
+
+V.exc=()=>{
+const me=U();const sel=S.exceptions.find(e=>e.state==='PENDIENTE'||e.state==='APROBADA')||S.exceptions[S.exceptions.length-1];
+const canAp=sel&&sel.state==='PENDIENTE'&&can('exc_approve')&&sel.by!==me.id&&!sel.ap.includes(me.id);
+const whyAp=!sel||sel.state!=='PENDIENTE'?'':sel.by===me.id?'Quien solicita no puede aprobar su propia excepción.':!can('exc_approve')?'Solo el rol Seguridad puede aprobar excepciones.':sel.ap.includes(me.id)?'Ya aprobaste esta solicitud; falta otra persona de Seguridad.':'';
+return `<div class="ph"><div><h1>Excepciones</h1><p>Para amenazas críticas: acortan la observación, pero nunca saltan el anillo canary ni apagan la parada automática. ${req('RF-08')}</p></div><div class="sp"></div>${can('exc_request')?`<button type="button" class="btn" data-a="newexc">${ic('plus')}Solicitar excepción</button>`:''}</div>
+${sel?`<div class="cols wide">
+<section class="panel" aria-labelledby="he"><header><h2 id="he"><span class="mono">${sel.id}</span></h2><div class="sp"></div>${sel.state==='PENDIENTE'?chip('warn','clock','Pendiente'):sel.state==='APROBADA'?chip('info','check','Aprobada, lista para activar'):chip('ok','check','Usada')}</header><div class="pb">
+<dl class="kv"><dt>Solicitante</dt><dd>${uname(sel.by)} (${ROLES[USERS.find(u=>u.id===sel.by).role].name})</dd><dt>Amenaza</dt><dd>${esc(sel.threat)}</dd><dt>Por qué no esperar</dt><dd>${esc(sel.why)}</dd><dt>Observación</dt><dd>R1 durante ${sel.r1} min (mínimo permitido), R2 durante ${sel.r2} min</dd></dl>
+<div class="check" style="margin-top:12px"><span class="st ok">${ic('lock')}</span><div class="tx"><b>R0 y R1 siguen siendo obligatorios</b><span>Ninguna excepción puede saltarlos</span></div></div>
+<div class="check"><span class="st ok">${ic('lock')}</span><div class="tx"><b>La parada automática sigue activa</b><span>En todos los anillos</span></div></div></div></section>
+<section class="panel" aria-labelledby="hap"><header><h2 id="hap">Doble aprobación</h2></header><div class="pb">
+<p style="margin:0 0 4px;color:var(--ink2)">Dos personas de Seguridad, distintas del solicitante.</p>
+<div class="track">${[0,1].map(k=>{const a=sel.ap[k];return `<div class="slot ${a?'filled':''}"><span class="st ${a?'ok':'wait'}">${ic(a?'check':'clock')}</span><div><b>${a?uname(a):'Firma pendiente'}</b><span>${a?'Seguridad':'Aprobador '+(k+1)}</span></div></div>`}).join('')}</div>
+<div class="actions" style="margin-top:14px">
+${sel.state==='APROBADA'?`<button type="button" class="btn primary" data-a="activate" ${sel.by===me.id||can('exc_approve')?'':'aria-disabled="true"'}>${ic('bolt')}Activar excepción</button>`:`<button type="button" class="btn ok" data-a="approve" data-tour="approve" ${canAp?'':'aria-disabled="true"'}>${ic('check')}Aprobar</button>`}
+${sel.state==='PENDIENTE'&&sel.by===me.id?'<button type="button" class="btn" data-a="tryself">Aprobar mi solicitud</button>':''}</div>
+${whyAp?`<p class="why">${ic('info')}<span>${whyAp}</span></p>`:''}
+<p class="why">${ic('clock')}<span>La excepción caduca a las 24 horas y queda en la bitácora.</span></p></div></section></div>`:''}
+<section class="panel" style="margin-top:18px" aria-labelledby="hx"><header><h2 id="hx">Historial</h2></header><div class="tablewrap"><table><thead><tr><th scope="col">Excepción</th><th scope="col">Amenaza</th><th scope="col">Solicitante</th><th scope="col">Aprobadores</th><th scope="col">Estado</th></tr></thead><tbody>
+${[...S.exceptions].reverse().map(e=>`<tr><td class="mono">${e.id}</td><td>${esc(e.threat)}</td><td>${uname(e.by)}</td><td>${e.ap.map(uname).join(', ')||'—'}</td><td>${e.state==='PENDIENTE'?chip('warn','','Pendiente'):e.state==='APROBADA'?chip('info','','Aprobada'):e.state==='CADUCADA'?chip('mute','','Caducada'):chip('ok','','Usada')}</td></tr>`).join('')}</tbody></table></div></section>`};
+
+V.audit=()=>{
+const q=S.q.toLowerCase();const f=S.aFilter;
+const list=[...S.audit].reverse().filter(e=>(f==='all'||(f==='deny'?e.result!=='OK':e.result==='OK'))&&(!q||[e.actor,e.action,e.object].join(' ').toLowerCase().includes(q)));
+const v=S.verify;
+return `<div class="ph"><div><h1>Bitácora de auditoría</h1><p>Registro de solo anexado. Cada evento guarda el hash SHA-256 del anterior, así que alterar uno rompe la cadena. ${req('RF-10')}</p></div><div class="sp"></div><button type="button" class="btn" data-a="copycsv">${ic('copy')}Copiar como CSV</button></div>
+${v==null?`<div class="banner b-info" style="margin-bottom:18px">${ic('ledger')}<div style="flex:1"><b>${S.audit.length} eventos encadenados</b><p>Verifica la cadena para recalcular cada hash en tu navegador.</p></div><button type="button" class="btn primary" data-a="verify" data-tour="verify">Verificar cadena</button></div>`:
+v.ok?`<div class="banner b-ok" style="margin-bottom:18px">${ic('check')}<div style="flex:1"><b>Cadena íntegra</b><p>${v.n} eventos verificados a las ${hms(v.at)}. Ningún registro fue alterado.</p></div><button type="button" class="btn" data-a="verify" data-tour="verify">Verificar de nuevo</button></div>`:
+`<div class="banner b-bad" role="alert" style="margin-bottom:18px">${ic('alert')}<div style="flex:1"><b>La cadena está rota en el evento ${v.seq}</b><p>Su contenido no coincide con su hash. Alguien lo modificó después de registrarlo.</p></div>${S.tampered?'<button type="button" class="btn" data-a="untamper">Restaurar el registro</button>':''}</div>`}
+<section class="panel" aria-labelledby="hau"><header><h2 id="hau">Eventos</h2><div class="sp"></div>${S.tampered?'':`<button type="button" class="btn sm" data-a="tamper">Simular una alteración</button>`}</header>
+<div class="filters"><div class="searchbox">${ic('search')}<label class="sr" for="aq">Buscar en la bitácora</label><input class="in" id="aq" placeholder="Buscar por actor, acción u objeto" value="${esc(S.q)}"></div>
+<div class="seg" role="group" aria-label="Filtrar por resultado">${[['all','Todos'],['ok','Correctos'],['deny','Denegados']].map(([k,l])=>`<button type="button" data-af="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div></div>
+<div class="tablewrap"><table><thead><tr><th scope="col" class="num">N.º</th><th scope="col">Hora (UTC)</th><th scope="col">Actor</th><th scope="col">Acción</th><th scope="col">Objeto</th><th scope="col">Resultado</th><th scope="col">Hash</th></tr></thead><tbody>
+${list.slice(0,50).map(e=>`<tr ${v&&!v.ok&&v.seq===e.seq?'style="background:var(--badsoft)"':''}><td class="num">${e.seq}</td><td class="mono">${e.ts<S.now-1440*M?ago(e.ts):hms(e.ts)}</td><td>${esc(e.actor)}</td><td class="mono">${e.action}</td><td>${esc(e.object)}</td><td>${e.result==='OK'?chip('ok','','Correcto'):chip('bad','',e.result==='BLOQUEADO'?'Bloqueado':'Denegado')}</td><td class="mono" title="${e.hash}">${e.hash.slice(0,10)}</td></tr>`).join('')}</tbody></table></div>
+${list.length?'':'<div class="empty"><b>Ningún evento coincide</b>Prueba con otro término o quita el filtro.</div>'}</section>`};
+
+function kpis(){
+const all=S.incidents,live=all.filter(i=>!i.manual),acked=all.filter(i=>i.acked),res=all.filter(i=>i.resolved);
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const p95=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.ceil(.95*s.length)-1)]};
+const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const done=S.releases.filter(r=>r.state==='COMPLETADA'&&r.enter[3]);
+return {k01:mean(acked.map(i=>i.acked-i.opened)),k02:p95(live.map(i=>i.halted-i.first)),k03:mean(res.map(i=>i.resolved-i.opened)),
+k04:all.length?all.filter(i=>i.resolved&&i.resolved-i.opened<=30*M).length/all.length*100:null,k05:res.length?0:null,
+k06:all.length?Math.max(...all.map(i=>i.exposed))/FLEET*100:null,k07:100,k08:live.length?0:null,
+k09:S.critical.withPolicy/S.critical.total*100,k10:med(done.map(r=>r.enter[3]-r.enter[0])),n:all.length}}
+
+V.kpi=()=>{
+const k=kpis();
+const st=(v,ok,warn)=>v==null?'nd':ok(v)?'ok':warn(v)?'warn':'bad';
+const lab={ok:['ok','check','En meta'],warn:['warn','alert','Cerca del límite'],bad:['bad','alert','Fuera de meta'],nd:['mute','info','Sin datos aún']};
+const T=(id,name,v,txt,meta,s,src,extra)=>`<div class="tile ${s}"><div class="k"><b>${id}</b>${name}</div><div class="v">${v==null?'—':txt}</div><div class="m">${extra?extra+'. ':''}Meta ${meta}. Fuente: ${src}</div><div class="s">${chip(...lab[s])}</div></div>`;
+const weeks=[[38,'Hace 4 sem.'],[31,'Hace 3 sem.'],[26,'Hace 2 sem.'],[22,'Semana pasada'],[k.k03!=null?k.k03/M:20,'Esta semana']];
+const W=440,H=190,yy=v=>H-28-(v/45)*(H-50);
+const mttr=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="MTTR por semana, de ${weeks[0][0]} a ${Math.round(weeks[4][0])} minutos; meta 30 minutos">
+<line x1="20" y1="${H-28}" x2="${W-10}" y2="${H-28}" stroke="#D5DEE2"/><line x1="30" y1="${yy(30)}" x2="${W-10}" y2="${yy(30)}" stroke="#B4321F" stroke-dasharray="5 4"/><text x="${W-10}" y="${yy(30)+16}" text-anchor="end" font-size="12" fill="#B4321F" font-family="IBM Plex Sans,sans-serif">meta 30 min</text>
+<polyline points="${weeks.map((w,i)=>(50+i*85)+','+yy(w[0]).toFixed(1)).join(' ')}" fill="none" stroke="#1C6F7B" stroke-width="2.4"/>
+${weeks.map((w,i)=>`<circle cx="${50+i*85}" cy="${yy(w[0])}" r="4.5" fill="#1C6F7B"/><text x="${50+i*85}" y="${yy(w[0])-11}" text-anchor="middle" font-size="14" font-weight="600" fill="#17232B" font-family="IBM Plex Sans,sans-serif">${Math.round(w[0])}</text><text x="${50+i*85}" y="${H-8}" text-anchor="middle" font-size="12" fill="#5A6B75" font-family="IBM Plex Sans,sans-serif">${w[1].replace('Semana pasada','Sem. pasada').replace('Esta semana','Esta sem.')}</text>`).join('')}</svg>`;
+return `<div class="ph"><div><h1>Indicadores del control</h1><p>Últimos 30 días, ${k.n} incidentes. Cada valor se calcula en vivo con los datos de esta demostración. ${req('RF-11')}</p></div></div>
+<h2 class="q">¿El control detiene y recupera a tiempo?</h2>
+<div class="tiles">
+${T('K02','Tiempo de parada (p95)',k.k02,dur(k.k02),'≤ 120 s',st(k.k02,v=>v<=120000,v=>v<=300000),'paradas')}
+${T('K01','MTTA',k.k01,dur(k.k01),'≤ 5 min',st(k.k01,v=>v<=5*M,v=>v<=10*M),'incidentes')}
+${T('K03','MTTR',k.k03,dur(k.k03),'≤ 30 min',st(k.k03,v=>v<=30*M,v=>v<=60*M),'incidentes')}
+${T('K04','Resueltos en 30 min',k.k04,k.k04!=null?pct(k.k04,0):'','≥ 95 %',st(k.k04,v=>v>=95,v=>v>=85),'incidentes')}
+${T('K05','Recurrencia',k.k05,k.k05!=null?pct(k.k05,0):'','≤ 5 %',st(k.k05,v=>v<=5,v=>v<=10),'causa raíz')}</div>
+<h2 class="q">¿Cuánta flota se expone y cómo mejora la recuperación?</h2>
+<div class="cols wide">
+<section class="panel" aria-labelledby="hm"><header><h2 id="hm">MTTR por semana (K03)</h2></header><div class="pb">${mttr}</div></section>
+<section class="panel" aria-labelledby="hk6"><header><h2 id="hk6">Radio de impacto por incidente (K06)</h2></header><div class="pb">
+${S.incidents.map(i=>{const v=i.exposed/FLEET*100;return `<div style="display:grid;grid-template-columns:120px 1fr 64px;gap:10px;align-items:center;margin:8px 0"><span class="mono" style="font-size:13px">${i.id}</span><div class="progress"><i style="width:${Math.min(100,v/1.2*100)}%;background:${v<=1?'#1C6F7B':'#B4321F'}"></i></div><span class="num" style="text-align:right;font-size:13.5px">${pct(v,2)}</span></div>`}).join('')}
+<p class="why">${ic('info')}<span>Meta: 1 % de la flota o menos. Peor caso del periodo: ${k.k06!=null?pct(k.k06,2):'—'}. En el incidente real del 19 de julio de 2024 fue toda la flota en línea.</span></p></div></section></div>
+<h2 class="q">¿El despliegue se aplica y se mantiene equilibrado?</h2>
+<div class="tiles t4">
+${T('K07','Cobertura por anillos',k.k07,pct(k.k07,0),'100 %',st(k.k07,v=>v>=100,v=>v>=95),'liberaciones')}
+${T('K08','Falsos positivos de parada',k.k08,k.k08!=null?pct(k.k08,0):'','≤ 5 %',st(k.k08,v=>v<=5,v=>v<=15),'revisiones')}
+${T('K09','Clientes críticos con política',k.k09,pct(k.k09,0),'≥ 90 %',st(k.k09,v=>v>=90,v=>v>=70),'políticas',`${S.critical.withPolicy} de ${S.critical.total} clientes`)}
+${T('K10','Tiempo hasta R3 (mediana)',k.k10,dur(k.k10),'≤ 24 h',st(k.k10,v=>v<=24*60*M,v=>v<=48*60*M),'anillos')}</div>
+<section class="panel" style="margin-top:18px" aria-labelledby="hri"><header><h2 id="hri">Incidentes del periodo</h2><div class="sp"></div>${req('RF-12')}</header><div class="tablewrap"><table><thead><tr><th scope="col">Incidente</th><th scope="col">Anillo</th><th scope="col" class="num">Reconocido en</th><th scope="col" class="num">Restaurado en</th><th scope="col">Causa</th></tr></thead><tbody>
+${[...S.incidents].reverse().map(i=>`<tr class="go" data-inc="${i.id}"><td><button type="button" class="linkbtn mono" data-inc="${i.id}">${i.id}</button></td><td>R${i.ring}</td><td class="num">${i.acked?dur(i.acked-i.opened):chip('bad','','Pendiente')}</td><td class="num">${i.resolved?dur(i.resolved-i.opened):chip('warn','','En curso')}</td><td>${esc(i.cause)}</td></tr>`).join('')}</tbody></table></div></section>`};
+
+V.rings=()=>{
+const ed=can('rules');
+return `<div class="ph"><div><h1>Anillos y umbrales</h1><p>Configuración versionada como código. Un cambio de umbral surte efecto en 5 minutos o menos, sin reiniciar servicios.</p></div></div>
+<div class="cols">
+<section class="panel" aria-labelledby="hra"><header><h2 id="hra">Plan de anillos</h2><div class="sp"></div>${req('RF-02')}</header><div class="tablewrap"><table><thead><tr><th scope="col">Anillo</th><th scope="col" class="num">Flota</th><th scope="col" class="num">Sensores</th><th scope="col" class="num">Observación</th></tr></thead><tbody>
+${RINGS.map((x,k)=>`<tr><td><div class="cell2"><span style="width:12px;height:12px;border-radius:3px;background:${['#0F3440','#1C6F7B','#4D9EA2','#9CCFC8'][k]}"></span><b style="font-weight:500">${x.id}, ${x.name}</b></div></td><td class="num">${pct(x.pct*100,x.pct<.01?2:0)}</td><td class="num">${fmt(FLEET*x.pct)}</td><td class="num">${x.dwell?x.dwell+' min':'—'}</td></tr>`).join('')}</tbody></table></div></section>
+<section class="panel" aria-labelledby="hu"><header><h2 id="hu">Reglas de parada automática</h2><div class="sp"></div>${req('RF-05')}</header><div class="pb">
+<div class="field"><label for="th1">Latidos esperados mínimos (%)</label><input class="in" id="th1" type="number" step="0.1" min="90" max="100" value="${S.rules.hb}" ${ed?'':'readonly'}></div>
+<div class="grid2"><div class="field"><label for="th2">Pantallas azules para detener</label><input class="in" id="th2" type="number" min="1" value="${S.rules.bsod}" ${ed?'':'readonly'}></div><div class="field"><label for="th3">Reinicios para detener</label><input class="in" id="th3" type="number" min="1" value="${S.rules.restart}" ${ed?'':'readonly'}></div></div>
+<p class="why" style="margin-top:0">${ic('info')}<span>Solo cuentan los latidos de sensores sin apagado ordenado y los fallos cuyo volcado apunta al sensor con el contenido nuevo. Así, un corte de luz no detiene una liberación.</span></p>
+<div class="actions" style="margin-top:12px"><button type="button" class="btn primary" data-a="saverules" ${ed?'':'aria-disabled="true"'}>Guardar umbrales</button></div>
+${ed?'':`<p class="why">${ic('lock')}Solo el rol Operador SRE puede cambiar umbrales.</p>`}</div></section></div>`};
+
+function render(soft){
+const app=document.getElementById('app');
+const a=document.activeElement;
+if(soft&&a&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName))return;
+const key=a&&a!==document.body?(a.id?'#'+a.id:a.dataset.a?`[data-a="${a.dataset.a}"]`:a.dataset.go?`[data-go="${a.dataset.go}"]`:a.dataset.speed?`[data-speed="${a.dataset.speed}"]`:a.dataset.rel?`[data-rel="${a.dataset.rel}"]`:a.dataset.inc?`[data-inc="${a.dataset.inc}"]`:a.dataset.switch?`[data-switch="${a.dataset.switch}"]`:a.dataset.tgo?`[data-tgo="${a.dataset.tgo}"]`:null):null;
+const y=window.scrollY;const tourScroll=document.querySelector('.acts')?.scrollTop||0;
+document.body.classList.toggle('showreq',S.showReq);
+app.innerHTML=S.user?shell(V[S.view]()):V.login();
+if(soft)window.scrollTo(0,y);
+const ac=document.querySelector('.acts');if(ac)ac.scrollTop=tourScroll;
+if(key){const n=document.querySelector(key);if(n)n.focus({preventScroll:true})}
+setTitle();spot()}
+function setTitle(){document.title=(S.user?(S.view==='detail'?S.sel:S.view==='incident'?S.selInc:TITLES[S.view])+' | ':'Iniciar sesión | ')+'PDPA Console'}
+function spot(){
+document.querySelectorAll('.spot').forEach(n=>n.classList.remove('spot'));
+if(!S.tour)return;const k=tourIdx();if(k<0)return;const s=TOUR[k];
+const view=S.user?S.view:'login';
+if(!S.user){const n=document.querySelector(S.loginStep===1?(S.pendingUser===s.act?'[data-a="login1"]':`[data-tour="acc-${s.act}"]`):'[data-a="otpfill"]');if(n)n.classList.add('spot');return}
+if(s.act!==S.user&&!(s.act==='gmora'&&canView('kpi'))){const n=document.querySelector(`[data-switch="${s.act}"]`);if(n)n.classList.add('spot');return}
+let sel=s.target;
+if(k===2&&view==='rel')sel='[data-tour="new"]';
+if(k===4&&view==='new')sel='[data-tour="send"]';
+if(k===4&&view==='detail'&&S.speed<300)sel='[data-speed="300"]';
+if(k===1&&view!=='rel'&&S.user)sel='[data-nav="audit"]';
+if(k===8&&view!=='exc')sel='[data-nav="exc"]';
+if(k===9&&view!=='audit')sel='[data-nav="audit"]';
+if(k===10&&view!=='policy')sel='[data-nav="policy"]';
+if((k===6||k===7)&&view!=='incident')sel='[data-nav="inc"]';
+const n=document.querySelector(sel);if(n)n.classList.add('spot')}
+
+function openDialog({title,body,confirm,tone='primary',onConfirm,cancel='Cancelar',size=''}){
+const opener=document.activeElement;const host=document.getElementById('dlg');
+host.innerHTML=`<div class="scrim"><div class="dialog ${size}" role="dialog" aria-modal="true" aria-labelledby="dt"><header><h2 id="dt">${title}</h2></header><div class="db">${body}</div><footer>${cancel?`<button type="button" class="btn" data-d="no">${cancel}</button>`:''}${confirm?`<button type="button" class="btn ${tone}" data-d="yes">${confirm}</button>`:''}</footer></div></div>`;
+const dlg=host.querySelector('.dialog');const f=()=>[...dlg.querySelectorAll('button,input,select,textarea,[tabindex="0"]')].filter(x=>!x.disabled);
+const close=()=>{host.innerHTML='';document.removeEventListener('keydown',kd,true);if(opener&&document.body.contains(opener))opener.focus()};
+const kd=e=>{if(e.key==='Escape'){e.preventDefault();close()}if(e.key==='Tab'){const l=f();if(!l.length)return;const a=l[0],b=l[l.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus()}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus()}}};
+document.addEventListener('keydown',kd,true);
+host.querySelector('.scrim').addEventListener('click',e=>{if(e.target.classList.contains('scrim'))close()});
+host.querySelector('[data-d="no"]')?.addEventListener('click',close);
+host.querySelector('[data-d="yes"]')?.addEventListener('click',()=>{const r=onConfirm?onConfirm(dlg):true;if(r!==false)close()});
+(dlg.querySelector('[data-autofocus]')||(tone==='danger'?dlg.querySelector('[data-d="no"]'):null)||f()[f().length-1]||dlg).focus()}
+
+function welcome(){
+S.welcome=false;
+openDialog({title:'Bienvenida a PDPA Console',size:'lg',confirm:'Iniciar recorrido guiado',cancel:'Explorar por mi cuenta',
+body:`<p style="margin-top:0">PDPA es una plataforma que publica las actualizaciones de contenido de un sensor de seguridad por anillos: primero a equipos internos, luego al 1 %, al 10 % y al resto. Si la salud cae, se detiene sola y revierte.</p>
+<p>Este prototipo simula el escenario que causó el incidente del Channel File 291 de CrowdStrike, el 19 de julio de 2024, y muestra cómo el diseño lo habría contenido.</p>
+<ul style="padding-left:20px;margin:0 0 6px">
+<li>Todos los datos son simulados. El reloj se puede acelerar arriba a la derecha.</li>
+<li>Hay seis cuentas con roles distintos; el recorrido te indica cuándo cambiar.</li>
+<li>Las etiquetas <span class="req" style="display:inline-flex;margin:0">RF-05</span> enlazan cada función con su requisito y criterio de aceptación.</li></ul>`,
+onConfirm:()=>{S.tour=true;render();if(window.innerWidth<1080)document.querySelector('.tourp')?.focus?.();return true}});
+const no=document.querySelector('[data-d="no"]');if(no)no.addEventListener('click',()=>{S.tour=false;render()},{once:true})}
+
+function helpDialog(){
+openDialog({title:'Ayuda y atajos',confirm:'',cancel:'Cerrar',body:`<div class="helpgrid">
+<span class="kbd">?</span><span>Abrir esta ayuda</span><span class="kbd">G</span><span>Mostrar u ocultar el recorrido guiado</span><span class="kbd">R</span><span>Mostrar u ocultar las etiquetas de requisitos</span>
+<span class="kbd">1</span><span>Reloj en tiempo real</span><span class="kbd">2</span><span>Reloj a ×60 (1 s equivale a 1 min)</span><span class="kbd">3</span><span>Reloj a ×300 (1 s equivale a 5 min)</span>
+<span class="kbd">Espacio</span><span>Pausar o reanudar el reloj (fuera de campos de texto)</span><span class="kbd">Esc</span><span>Cerrar diálogos</span></div>
+<h3 style="font-size:15px;margin:18px 0 6px">Glosario</h3><dl class="kv"><dt>Anillo</dt><dd>Grupo de sensores que recibe un contenido antes que el siguiente.</dd><dt>LKG</dt><dd>Último contenido bueno conocido; destino de la reversión.</dd><dt>MTTA</dt><dd>Tiempo medio hasta que una persona reconoce el incidente.</dd><dt>MTTR</dt><dd>Tiempo medio hasta restaurar el 95 % de los sensores.</dd><dt>Simulacro PA-18</dt><dd>Prueba con una instancia defectuosa sintética que evade las validaciones.</dd></dl>`})}
+
+function runChecks(){
+const d=S.draft;d.art=document.getElementById('art').value;d.sim=document.getElementById('simck').checked;d.motivo=document.getElementById('mot').value;
+d.checks={validator:null,compile:null,interp:null,nowild:null,sign:null};d.running=true;d.hash=null;render();
+const bad=d.art==='bad';const plan=[['validator',true],['compile',!bad],['interp',!bad],['nowild',!bad]];const t0=performance.now();let k=0;
+const next=()=>{if(k<plan.length){d.checks[plan[k][0]]='run';render();setTimeout(()=>{d.checks[plan[k][0]]=plan[k][1];k++;next()},480);return}
+if(Object.values(d.checks).some(v=>v===false)){d.checks.sign='skip';d.blockedIn=((performance.now()-t0)/1000).toFixed(1).replace('.',',');d.running=false;
+log(U().name,'VALIDATION_FAILED','RR-IPC-'+String(S.nextRel).padStart(4,'0')+', campo 21','BLOQUEADO');S.flags.blocked=true;toast('Envío bloqueado: tres verificaciones fallaron en el campo 21.','bad');render();return}
+d.checks.sign='run';render();setTimeout(()=>{d.hash=sha256('ipc'+S.nextRel+S.now).slice(0,10);d.checks.sign=true;d.running=false;if(d.sim)S.flags.passed=true;render()},480)};next()}
+
+function send(){
+const id='RR-IPC-'+String(S.nextRel).padStart(4,'0');
+S.releases.push({id,ver:S.nextRel,cf:'CF-291',by:U().name,state:'EN_ANILLO',ring:0,enter:[S.now],exc:null,defect:S.draft.sim,samples:[],lastSample:S.now});
+S.nextRel++;log(U().name,'CREATE_RELEASE',id,'OK');log(U().name,'SUBMIT_TO_R0',id+', R0','OK');S.draft=null;
+toast(`${id} enviada a R0. La observación mínima es de 30 minutos.`,'ok');go('detail',id)}
+
+function keepPolicy(){const d=document.getElementById('dl'),w=document.getElementById('wn');if(d&&d.value!=='')S.policy.delayDraft=d.value;if(w)S.policy.win=w.value;document.querySelectorAll('[data-grp]').forEach(s=>S.policy.groups[s.dataset.grp][2]=s.value)}
+
+document.addEventListener('click',e=>{
+const t=e.target.closest('[data-a],[data-go],[data-rel],[data-inc],[data-ring],[data-acc],[data-speed],[data-switch],[data-tgo],[data-af]');if(!t)return;
+if(t.closest('#dlg'))return;
+if(t.getAttribute('aria-disabled')==='true'){const w=document.getElementById('whyprom');if(t.dataset.a==='promote'&&w){w.classList.add('spot');setTimeout(()=>w.classList.remove('spot'),1200)}return}
+if(t.dataset.speed){S.speed=+t.dataset.speed;render();return}
+if(t.dataset.af){S.aFilter=t.dataset.af;render();return}
+if(t.dataset.go){go(t.dataset.go);return}
+if(t.dataset.tgo){go(t.dataset.tgo==='detail'?(S.sel?'detail':'rel'):t.dataset.tgo==='incident'?(S.selInc?'incident':'inc'):t.dataset.tgo==='new'?(can('create')?'new':'rel'):t.dataset.tgo);return}
+if(t.dataset.rel){if(canView('detail'))go('detail',t.dataset.rel);else deny('abrir el detalle de una liberación');return}
+if(t.dataset.inc){go('incident',t.dataset.inc);return}
+if(t.dataset.acc){S.pendingUser=t.dataset.acc;render();document.querySelector(`[data-acc="${t.dataset.acc}"]`)?.focus();return}
+if(t.dataset.ring){keepPolicy();S.policy.ring=t.dataset.ring;render();return}
+if(t.dataset.switch){if(S.user)log(U().name,'LOGOUT','Consola','OK');S.user=null;S.pendingUser=t.dataset.switch;S.loginStep=1;S.loginErr='';S.view='login';render();return}
+const a=t.dataset.a;const r=rel(S.sel);
+const A={
+login1(){S.loginStep=2;S.loginErr='';render();document.querySelector('[data-otp="0"]')?.focus()},
+back1(){S.loginStep=1;render()},
+otpfill(){'481702'.split('').forEach((c,i)=>{const n=document.querySelector(`[data-otp="${i}"]`);if(n)n.value=c});document.querySelector('[data-a="login2"]')?.focus()},
+login2(){const code=[...document.querySelectorAll('[data-otp]')].map(x=>x.value).join('');const u=USERS.find(x=>x.id===S.pendingUser);
+if(code!=='481702'){log(u.name,'LOGIN','Consola, código incorrecto','DENEGADO');S.loginErr=code.length<6?'Faltan dígitos. Escribe los 6 números del código.':'El código no es válido. Revisa la aplicación autenticadora o usa el código de demostración.';render();return}A.enter('TOTP')},
+fido(){A.enter('llave FIDO2')},
+enter(m){S.user=S.pendingUser;S.loginStep=1;S.loginErr='';log(U().name,'LOGIN','Consola, segundo factor '+m,'OK');if(S.user==='mtorres')S.flags.login=true;S.view=role().views[0];render()},
+skipmfa(){const u=USERS.find(x=>x.id===S.pendingUser);log(u.name,'LOGIN','Consola, sin segundo factor','DENEGADO');S.loginErr='El segundo factor es obligatorio para todas las cuentas. El intento quedó registrado.';render()},
+logout(){log(U().name,'LOGOUT','Consola','OK');S.user=null;S.view='login';S.loginStep=1;render()},
+pause(){S.running=!S.running;render()},
+adv(){if(S.user){step(10*M);render(true);toast('Reloj adelantado 10 minutos.')}},
+req(){S.showReq=!S.showReq;render()},
+tour(){S.tour=!S.tour;render()},
+help(){helpDialog()},
+where(){const n=document.querySelector('.spot');if(n){n.scrollIntoView({behavior:'smooth',block:'center'});n.focus?.({preventScroll:true})}else toast('Este paso se completa en otra pantalla. Usa el botón del recorrido para ir.')},
+reset(){openDialog({title:'¿Reiniciar la demostración?',body:'<p style="margin-top:0">Se borran las liberaciones, incidentes y cambios de esta sesión, y el recorrido vuelve al paso 1.</p>',confirm:'Reiniciar',tone:'danger',onConfirm:()=>{fresh();S.welcome=false;render();toast('Demostración reiniciada.')}})},
+new(){S.draft=null;go('new')},
+runchecks(){runChecks()},
+send(){send()},
+promote(){const to=r.ring+1;openDialog({title:`¿Promover ${r.id} a R${to}?`,body:`<p style="margin-top:0">El contenido llegará a <b>${fmt(FLEET*RINGS[to].pct)} sensores</b> (${pct(RINGS[to].pct*100,0)} de la flota).${to<3?` Se observará al menos ${dwellOf(r,to)} minutos antes de poder seguir.`:' Después de R3 ya no hay más anillos.'}</p><p>La parada automática seguirá activa.</p>`,confirm:`Promover a R${to}`,onConfirm:()=>{const from=r.ring;r.ring++;r.enter[r.ring]=S.now;r.lastSample=S.now;if(r.ring===3)r.state='COMPLETADA';log(U().name,'PROMOTE_RING',`${r.id}, R${from} a R${r.ring}`,'OK');if(r.ring===1)S.flags.r1=true;toast(`${r.id} promovida a R${r.ring}.`,'ok');render()}})},
+halt(){openDialog({title:`¿Detener ${r.id}?`,body:`<p style="margin-top:0">La distribución se suspende en R${r.ring} y el contenido no avanzará. Después podrás revertir los sensores al último contenido bueno.</p><div class="field"><label for="hr-r">Motivo</label><select class="in" id="hr-r" data-autofocus><option>Comportamiento anómalo observado</option><option>Reporte de un cliente</option><option>Prueba controlada</option></select></div>`,confirm:'Detener liberación',tone:'danger',onConfirm:d=>{const m=d.querySelector('#hr-r').value;r.state='DETENIDA';r.halted=S.now;r.haltedBy='persona';r.haltRing=r.ring;log(U().name,'HALT_RELEASE',`${r.id}, R${r.ring} (manual: ${m})`,'OK');toast(`${r.id} detenida en R${r.ring}. Ya puedes revertir.`);render()}})},
+rollback(){openDialog({title:'¿Revertir al último contenido bueno?',body:`<p style="margin-top:0">${fmt(exposedOf(r))} sensores de R${r.ring} volverán al contenido anterior. Se abrirá un incidente para seguir la reversión.</p>`,confirm:'Revertir sensores',tone:'danger',onConfirm:()=>{const id='INC-2026-'+String(S.nextInc++).padStart(4,'0');
+S.incidents.push({id,rel:r.id,ring:r.ring,opened:r.halted,first:r.halted,detect:r.halted,halted:r.halted,acked:S.now,resolved:null,exposed:exposedOf(r),cause:'Parada manual del operador',manual:true,metrics:{hb:r.hbNow||99.98,bs:0,rs:0},notif:[['Guardia SRE por SMS y llamada',S.now+2000]],rb:{start:S.now+2000,restored:0,target:exposedOf(r)}});
+r.inc=id;log(U().name,'ROLLBACK_START',r.id+', último contenido bueno (manual)','OK');go('incident',id)}})},
+ack(){const i=inc(S.selInc);if(!i||i.acked)return;i.acked=S.now;log(U().name,'ACK_INCIDENT',i.id,'OK');S.flags.ack=true;toast(`Incidente reconocido. MTTA: ${dur(i.acked-i.opened)}.`,'ok');render()},
+approve(){const x=S.exceptions.find(e=>e.state==='PENDIENTE');if(!x)return;x.ap.push(U().id);log(U().name,'APPROVE_EXCEPTION',`${x.id} (${x.ap.length} de 2)`,'OK');if(x.ap.length>=2){x.state='APROBADA';S.flags.approved=true;toast(`${x.id} aprobada por dos personas de Seguridad. Ya se puede activar.`,'ok')}else toast('Aprobación registrada. Falta una firma más.','ok');render()},
+tryself(){const x=S.exceptions.find(e=>e.state==='PENDIENTE');log(U().name,'APPROVE_EXCEPTION',x.id+', autoaprobación','DENEGADO');toast('No puedes aprobar tu propia excepción. El intento quedó registrado.','bad')},
+activate(){const x=S.exceptions.find(e=>e.state==='APROBADA');if(!x)return;const id='RR-IPC-'+String(S.nextRel).padStart(4,'0');
+S.releases.push({id,ver:S.nextRel,cf:'CF-291',by:uname(x.by),state:'EN_ANILLO',ring:0,enter:[S.now],exc:{id:x.id,r1:x.r1,r2:x.r2},defect:false,samples:[],lastSample:S.now});S.nextRel++;x.state='USADA';
+log(U().name,'ACTIVATE_EXCEPTION',`${x.id}, crea ${id}`,'OK');toast(`${id} creada por la vía de excepción: R1 durante ${x.r1} min y R2 durante ${x.r2} min.`,'ok');go(canView('detail')?'detail':'exc',id)},
+newexc(){openDialog({title:'Solicitar excepción',body:`<div class="field"><label for="ex-t">Amenaza o referencia</label><input class="in" id="ex-t" data-autofocus value="Nueva campaña reportada por inteligencia (TI-1204)"></div><div class="field"><label for="ex-w">Por qué no se puede esperar</label><textarea class="in" id="ex-w">Se necesita cobertura en menos de 4 horas.</textarea></div><p class="why">${ic('lock')}R1 se observará 15 minutos como mínimo. Requiere dos aprobaciones de Seguridad.</p>`,confirm:'Enviar solicitud',onConfirm:d=>{const th=d.querySelector('#ex-t').value.trim();if(!th){d.querySelector('#ex-t').setAttribute('aria-invalid','true');return false}
+const id='EXC-2026-'+String(S.nextExc++).padStart(4,'0');S.exceptions.filter(e=>e.state==='PENDIENTE').forEach(e=>e.state='CADUCADA');S.exceptions.push({id,by:U().id,threat:th,why:d.querySelector('#ex-w').value,r1:15,r2:30,ap:[],state:'PENDIENTE'});log(U().name,'REQUEST_EXCEPTION',id,'OK');toast(`${id} enviada. Necesita dos aprobaciones de Seguridad.`,'ok');render()}})},
+verify(){if(!can('audit')){deny('verificar la bitácora');return}const v=verifyChain();S.verify={...v,at:S.now};if(v.ok)S.flags.verified=true;render();const al=document.getElementById('alerts');al.textContent='';setTimeout(()=>{al.textContent=v.ok?`Cadena íntegra: ${v.n} eventos verificados.`:`La cadena está rota en el evento ${v.seq}.`},50)},
+tamper(){const e=S.audit.find(x=>x.action==='HALT_RELEASE')||S.audit[Math.floor(S.audit.length/2)];S.tampered={seq:e.seq,obj:e.object};e.object+=' (editado)';S.verify=null;toast(`Se modificó el evento ${e.seq} sin recalcular su hash. Verifica la cadena para detectarlo.`);render()},
+untamper(){const e=S.audit.find(x=>x.seq===S.tampered.seq);e.object=S.tampered.obj;S.tampered=null;S.verify=null;toast('Registro restaurado.');render()},
+copycsv(){const csv=['seq,ts,actor,action,object,result,hash'].concat(S.audit.map(e=>[e.seq,new Date(e.ts).toISOString(),e.actor,e.action,'"'+e.object.replace(/"/g,'""')+'"',e.result,e.hash].join(','))).join('\n');navigator.clipboard.writeText(csv).then(()=>toast('Bitácora copiada como CSV.','ok'),()=>toast('El navegador no permitió copiar al portapapeles.','bad'))},
+tgN(){keepPolicy();S.policy.notify=!S.policy.notify;render()},
+tgS(){keepPolicy();S.policy.siem=!S.policy.siem;render()},
+dminus(){keepPolicy();const v=Math.max(0,(parseInt(S.policy.delayDraft??S.policy.delay,10)||0)-1);S.policy.delayDraft=String(v);S.policy.delay=v;S.policy.err='';render();document.querySelector('[data-a="dminus"]')?.focus()},
+dplus(){keepPolicy();const v=Math.min(72,(parseInt(S.policy.delayDraft??S.policy.delay,10)||0)+1);S.policy.delayDraft=String(v);S.policy.delay=v;S.policy.err='';render();document.querySelector('[data-a="dplus"]')?.focus()},
+savepol(){keepPolicy();const raw=document.getElementById('dl').value;const v=Number(raw);
+if(raw===''||!Number.isInteger(v)||v<0||v>72){S.policy.err=`«${raw||'vacío'}» no es válido. Escribe un número entero de horas entre 0 y 72.`;render();document.getElementById('dl')?.focus();return}
+const prev={...S.policy,groups:S.policy.groups.map(g=>[...g])},prevCount=S.critical.withPolicy;
+S.policy.delay=v;S.policy.err='';if(!S.policy.defined){S.policy.defined=true;S.critical.withPolicy++}S.policy.saved=S.now;S.flags.policy=true;
+log(U().name,'POLICY_UPDATE',`Banco Ejemplo, ${S.policy.ring} más ${v} h`,'OK');render();
+toast(`Política guardada: ${S.policy.ring} más ${v} h. El indicador K09 se actualizó.`,'ok',{label:'Deshacer',fn:()=>{S.policy=prev;S.critical.withPolicy=prevCount;log(U().name,'POLICY_REVERT','Banco Ejemplo','OK');render();toast('Cambio deshecho.')}})},
+cancelpol(){S.policy.err='';S.policy.delayDraft=null;render();toast('Cambios descartados.')},
+saverules(){const h=Number(document.getElementById('th1').value),b=Number(document.getElementById('th2').value),s=Number(document.getElementById('th3').value);
+if(!(h>=90&&h<=100&&b>=1&&s>=1)){toast('Revisa los valores: latidos entre 90 y 100 %, y al menos 1 en pantallas azules y reinicios.','bad');return}
+S.rules={hb:h,bsod:b,restart:s};log(U().name,'CONFIG_CHANGE',`Umbrales: ${h} %, ${b}, ${s}`,'OK');toast('Umbrales guardados. Surten efecto en 5 minutos o menos.','ok');render()}};
+if(A[a])A[a]()});
+
+document.addEventListener('input',e=>{
+if(e.target.id==='aq'){S.q=e.target.value;const p=e.target.selectionStart;render();const n=document.getElementById('aq');n.focus();n.setSelectionRange(p,p)}
+if(e.target.dataset.otp!=null){e.target.value=e.target.value.replace(/\D/g,'').slice(0,1);if(e.target.value){const n=document.querySelector(`[data-otp="${+e.target.dataset.otp+1}"]`);if(n)n.focus()}}
+if(S.draft&&e.target.id==='mot')S.draft.motivo=e.target.value});
+document.addEventListener('paste',e=>{if(e.target.dataset?.otp!=null){const v=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(v.length>1){e.preventDefault();v.split('').forEach((c,i)=>{const n=document.querySelector(`[data-otp="${i}"]`);if(n)n.value=c})}}});
+document.addEventListener('change',e=>{if(S.draft&&(e.target.id==='art'||e.target.id==='simck')){S.draft.art=document.getElementById('art').value;S.draft.sim=document.getElementById('simck').checked;S.draft.checks=null;const id=e.target.id;render();document.getElementById(id)?.focus()}});
+document.addEventListener('keydown',e=>{
+const typing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+if(e.target.dataset?.otp!=null&&e.key==='Backspace'&&!e.target.value){const p=document.querySelector(`[data-otp="${+e.target.dataset.otp-1}"]`);if(p){p.focus();p.value=''}}
+if(e.target.dataset?.otp!=null&&e.key==='Enter'){document.querySelector('[data-a="login2"]')?.click()}
+const radio=e.target.closest?.('[role="radio"]');
+if(radio&&['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();const g=[...radio.parentElement.querySelectorAll('[role="radio"]')];const n=g[(g.indexOf(radio)+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:g.length-1))%g.length];n.click();return}
+if(radio&&(e.key===' '||e.key==='Enter')){e.preventDefault();radio.click();return}
+if(e.target.classList?.contains('go')&&e.key==='Enter'){e.target.click();return}
+if(typing||document.querySelector('.scrim')||e.metaKey||e.ctrlKey||e.altKey)return;
+if(e.key==='?'){e.preventDefault();helpDialog()}
+else if(e.key==='g'||e.key==='G'){S.tour=!S.tour;render()}
+else if(e.key==='r'||e.key==='R'){S.showReq=!S.showReq;render()}
+else if(S.user&&['1','2','3'].includes(e.key)){S.speed=[1,60,300][+e.key-1];render()}
+else if(S.user&&e.key===' '&&!e.target.closest('button')){e.preventDefault();S.running=!S.running;render()}});
+
+fresh();if(window.innerWidth<1080)S.tour=false;render();setInterval(loop,250);welcome();
+window.__pdpa={get state(){return S},sha256,verifyChain};
+}
+</script>
+</body>
+</html>
