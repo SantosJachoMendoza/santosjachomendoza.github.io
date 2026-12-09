@@ -375,7 +375,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pad=n=>String(n).padStart(2,'0');
 const hms=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds())};
 const hm=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
-const dur=ms=>{if(ms==null||isNaN(ms))return '—';const s=Math.max(0,Math.round(ms/1000));if(s<120)return s+' s';const m=Math.floor(s/60);if(m<120)return m+' min';return (m/60).toFixed(1).replace('.',',')+' h'};
+const dur=ms=>{if(ms==null||isNaN(ms))return '—';const s=Math.max(0,Math.round(ms/1000));if(s<120)return s+' s';const m=Math.floor(s/60);if(m<10)return (s/60).toFixed(1).replace('.',',')+' min';if(m<120)return m+' min';return (m/60).toFixed(1).replace('.',',')+' h'};
 const clk=ms=>{const s=Math.max(0,Math.round(ms/1000));return (s>=3600?Math.floor(s/3600)+':':'')+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
 const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const pct=(n,d=1)=>n.toFixed(d).replace('.',',')+' %';
