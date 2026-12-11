@@ -375,7 +375,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pad=n=>String(n).padStart(2,'0');
 const hms=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds())};
 const hm=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
-const dur=ms=>{if(ms==null||isNaN(ms))return '—';const s=Math.max(0,Math.round(ms/1000));if(s<120)return s+' s';const m=Math.floor(s/60);if(m<10)return (s/60).toFixed(1).replace('.',',')+' min';if(m<120)return m+' min';return (m/60).toFixed(1).replace('.',',')+' h'};
+const dur=ms=>{if(ms==null||isNaN(ms))return '—';const s=Math.max(0,Math.round(ms/1000));if(s<120)return s+' s';const m=Math.floor(s/60);if(m<10)return (Math.round(ms/6000)/10).toFixed(1).replace('.',',')+' min';if(m<120)return m+' min';return (m/60).toFixed(1).replace('.',',')+' h'};
 const clk=ms=>{const s=Math.max(0,Math.round(ms/1000));return (s>=3600?Math.floor(s/3600)+':':'')+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
 const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const pct=(n,d=1)=>n.toFixed(d).replace('.',',')+' %';
@@ -476,7 +476,7 @@ const id='INC-2026-'+String(S.nextInc++).padStart(4,'0');
 S.incidents.push({id,rel:r.id,ring:r.ring,opened:r.halted,first:r.first,detect,halted:r.halted,acked:null,resolved:null,exposed:exposedOf(r),cause:'Instancia defectuosa sintética (simulacro PA-18)',
 metrics:{hb:rec.length?rec[rec.length-1].hb:99,bs:rec.reduce((a,s)=>a+s.bs,0),rs:rec.reduce((a,s)=>a+s.rs,0)},
 notif:[['Guardia SRE por SMS y llamada',r.halted+3000],['Webhook al SIEM del proveedor',r.halted+4000],['Clientes con equipos en R'+r.ring,r.halted+11000]],rb:{start:r.halted+4000,restored:0,target:exposedOf(r)}});
-r.inc=id;log('Notificador','NOTIFY',id+': guardia, SIEM y clientes','OK',r.halted+11000);log('Motor de reversión','ROLLBACK_START',r.id+', último contenido bueno','OK',r.halted+4000);
+r.inc=id;log('Motor de reversión','ROLLBACK_START',r.id+', último contenido bueno','OK',r.halted+4000);log('Notificador','NOTIFY',id+': guardia, SIEM y clientes','OK',r.halted+11000);
 S.flags.halt=true;if(S.speed>60)S.speed=60;
 toast(`Publicación detenida en R${r.ring}: ${r.id} superó el umbral y el sistema la paró en ${dur(r.halted-r.first)}. Se abrió ${id}.`,'bad');
 if(S.user&&canView('incident')&&['rel','detail','kpi','inc'].includes(S.view)){S.selInc=id;S.view='incident';render()}}
@@ -794,7 +794,7 @@ k09:S.critical.withPolicy/S.critical.total*100,k10:med(done.map(r=>r.enter[3]-r.
 V.kpi=()=>{
 const k=kpis();
 const st=(v,ok,warn)=>v==null?'nd':ok(v)?'ok':warn(v)?'warn':'bad';
-const lab={ok:['ok','check','En meta'],warn:['warn','alert','Cerca del límite'],bad:['bad','alert','Fuera de meta'],nd:['mute','info','Sin datos aún']};
+const lab={ok:['ok','check','En meta'],warn:['warn','alert','Cerca del límite'],bad:['bad','alert','Fuera de meta'],nd:['mute','info','Sin datos aún'],short:['mute','info','Muestra corta']};
 const T=(id,name,v,txt,meta,s,src,extra)=>`<div class="tile ${s}"><div class="k"><b>${id}</b>${name}</div><div class="v">${v==null?'—':txt}</div><div class="m">${extra?extra+'. ':''}Meta ${meta}. Fuente: ${src}</div><div class="s">${chip(...lab[s])}</div></div>`;
 const weeks=[[38,'Hace 4 sem.'],[31,'Hace 3 sem.'],[26,'Hace 2 sem.'],[22,'Semana pasada'],[k.k03!=null?k.k03/M:20,'Esta semana']];
 const W=440,H=190,yy=v=>H-28-(v/45)*(H-50);
@@ -802,24 +802,24 @@ const mttr=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="MT
 <line x1="20" y1="${H-28}" x2="${W-10}" y2="${H-28}" stroke="#D5DEE2"/><line x1="30" y1="${yy(30)}" x2="${W-10}" y2="${yy(30)}" stroke="#B4321F" stroke-dasharray="5 4"/><text x="${W-10}" y="${yy(30)+16}" text-anchor="end" font-size="12" fill="#B4321F" font-family="IBM Plex Sans,sans-serif">meta 30 min</text>
 <polyline points="${weeks.map((w,i)=>(50+i*85)+','+yy(w[0]).toFixed(1)).join(' ')}" fill="none" stroke="#1C6F7B" stroke-width="2.4"/>
 ${weeks.map((w,i)=>`<circle cx="${50+i*85}" cy="${yy(w[0])}" r="4.5" fill="#1C6F7B"/><text x="${50+i*85}" y="${yy(w[0])-11}" text-anchor="middle" font-size="14" font-weight="600" fill="#17232B" font-family="IBM Plex Sans,sans-serif">${Math.round(w[0])}</text><text x="${50+i*85}" y="${H-8}" text-anchor="middle" font-size="12" fill="#5A6B75" font-family="IBM Plex Sans,sans-serif">${w[1].replace('Semana pasada','Sem. pasada').replace('Esta semana','Esta sem.')}</text>`).join('')}</svg>`;
-return `<div class="ph"><div><h1>Indicadores del control</h1><p>Últimos 30 días, ${k.n} incidentes. Cada valor se calcula en vivo con los datos de esta demostración. ${req('RF-11')}</p></div></div>
+return `<div class="ph"><div><h1>Indicadores del control</h1><p>Últimos 30 días, ${k.n} incidentes. K01 a K04, K06, K09 y K10 se calculan en vivo con los datos de esta demostración; K05, K07 y K08 son valores fijos hasta el piloto. ${req('RF-11')}</p></div></div>
 <h2 class="q">¿El control detiene y recupera a tiempo?</h2>
 <div class="tiles">
 ${T('K02','Tiempo de parada (p95)',k.k02,dur(k.k02),'≤ 120 s',st(k.k02,v=>v<=120000,v=>v<=300000),'paradas')}
 ${T('K01','MTTA',k.k01,dur(k.k01),'≤ 5 min',st(k.k01,v=>v<=5*M,v=>v<=10*M),'incidentes')}
 ${T('K03','MTTR',k.k03,dur(k.k03),'≤ 30 min',st(k.k03,v=>v<=30*M,v=>v<=60*M),'incidentes')}
 ${T('K04','Resueltos en 30 min',k.k04,k.k04!=null?pct(k.k04,0):'','≥ 95 %',st(k.k04,v=>v>=95,v=>v>=85),'incidentes')}
-${T('K05','Recurrencia',k.k05,k.k05!=null?pct(k.k05,0):'','≤ 5 %',st(k.k05,v=>v<=5,v=>v<=10),'causa raíz')}</div>
+${T('K05','Recurrencia',k.k05,k.k05!=null?pct(k.k05,0):'','≤ 5 %',k.k05==null?'nd':'short','causa raíz','Valor fijo')}</div>
 <h2 class="q">¿Cuánta flota se expone y cómo mejora la recuperación?</h2>
 <div class="cols wide">
-<section class="panel" aria-labelledby="hm"><header><h2 id="hm">MTTR por semana (K03)</h2></header><div class="pb">${mttr}</div></section>
+<section class="panel" aria-labelledby="hm"><header><h2 id="hm">MTTR por semana (K03)</h2></header><div class="pb">${mttr}<p class="why">${ic('info')}<span>Semanas anteriores: datos ilustrativos. Solo «Esta semana» se calcula con los incidentes de la demostración.</span></p></div></section>
 <section class="panel" aria-labelledby="hk6"><header><h2 id="hk6">Radio de impacto por incidente (K06)</h2></header><div class="pb">
 ${S.incidents.map(i=>{const v=i.exposed/FLEET*100;return `<div style="display:grid;grid-template-columns:120px 1fr 64px;gap:10px;align-items:center;margin:8px 0"><span class="mono" style="font-size:13px">${i.id}</span><div class="progress"><i style="width:${Math.min(100,v/1.2*100)}%;background:${v<=1?'#1C6F7B':'#B4321F'}"></i></div><span class="num" style="text-align:right;font-size:13.5px">${pct(v,2)}</span></div>`}).join('')}
 <p class="why">${ic('info')}<span>Meta: 1 % de la flota o menos. Peor caso del periodo: ${k.k06!=null?pct(k.k06,2):'—'}. En el incidente real del 19 de julio de 2024 fue toda la flota en línea.</span></p></div></section></div>
 <h2 class="q">¿El despliegue se aplica y se mantiene equilibrado?</h2>
 <div class="tiles t4">
-${T('K07','Cobertura por anillos',k.k07,pct(k.k07,0),'100 %',st(k.k07,v=>v>=100,v=>v>=95),'liberaciones')}
-${T('K08','Falsos positivos de parada',k.k08,k.k08!=null?pct(k.k08,0):'','≤ 5 %',st(k.k08,v=>v<=5,v=>v<=15),'revisiones')}
+${T('K07','Cobertura por anillos',k.k07,pct(k.k07,0),'100 %',st(k.k07,v=>v>=100,v=>v>=95),'liberaciones','Valor fijo')}
+${T('K08','Falsos positivos de parada',k.k08,k.k08!=null?pct(k.k08,0):'','≤ 5 %',k.k08==null?'nd':'short','revisiones','Valor fijo')}
 ${T('K09','Clientes críticos con política',k.k09,pct(k.k09,0),'≥ 90 %',st(k.k09,v=>v>=90,v=>v>=70),'políticas',`${S.critical.withPolicy} de ${S.critical.total} clientes`)}
 ${T('K10','Tiempo hasta R3 (mediana)',k.k10,dur(k.k10),'≤ 24 h',st(k.k10,v=>v<=24*60*M,v=>v<=48*60*M),'anillos')}</div>
 <section class="panel" style="margin-top:18px" aria-labelledby="hri"><header><h2 id="hri">Incidentes del periodo</h2><div class="sp"></div>${req('RF-12')}</header><div class="tablewrap"><table><thead><tr><th scope="col">Incidente</th><th scope="col">Anillo</th><th scope="col" class="num">Reconocido en</th><th scope="col" class="num">Restaurado en</th><th scope="col">Causa</th></tr></thead><tbody>
